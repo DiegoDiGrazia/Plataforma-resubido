@@ -41,7 +41,6 @@ const VerNota = () => {
     const [TOKEN] = useState(TOKEN_ESTADO);
     const [CLIENTE, setCLIENTE] = useState("");
     const idClienteSesion = useSelector((state) => state.formulario.id_cliente);
-    const clienteIdNota = Nota.cliente_id || Nota.id_cliente || notaABM?.id_cliente || idClienteUrl || idClienteSesion;
     const [tipoHistoria, setTipoHistoria] = useState(1); // desde banner_data.historiaTipo; 1 si es null
     const [colorHistoria, setColorHistoria] = useState(null); // desde banner_data.color; solo aplica a tipo 1, 2 y 3
     const [desplazamientoHistoria, setDesplazamientoHistoria] = useState(null); // desde banner_data.desplazamiento
@@ -52,6 +51,7 @@ const VerNota = () => {
     const mockActual = mockSegunPais(mockNota, paisFiltro?.pais_id);
     const metricasNota = mockActual?.metricas ?? resumenNota;
     const idGeneracion = Nota.id_generacion;
+    const clienteIdNota = Nota.cliente_id || Nota.id_cliente || notaABM?.id_cliente || idClienteUrl || idClienteSesion;
 
     useEffect(() => {
         if (!id_noti || !TOKEN || !idGeneracion) return;
