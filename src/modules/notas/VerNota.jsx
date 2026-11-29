@@ -7,7 +7,7 @@ import { useLocation, useParams, useSearchParams, Link } from 'react-router-dom'
 import BarplotNota from '@/shared/components/charts/BarplotNota';
 import MediosMasRelevantesNotas from '@/modules/dashboard/datosRelevantes/MediosMasRelevantesNotas';
 import { formatearFecha } from '@/modules/dashboard/datosRelevantes/InteraccionPorNota';
-import { traerDatosDeNota } from '@/shared/utils/buscarEnLocal';
+import { traerDatosDeNota, mockSegunPais } from '@/shared/utils/buscarEnLocal';
 import { obtenerNoticia, obtenerMetricasNoticia } from '@/api/dashboardApi';
 import PlataformaMasImpresiones from '@/modules/dashboard/datosRelevantes/PlataformaMasImpresiones';
 import IframeNota from './IframeNota';
@@ -24,10 +24,11 @@ const VerNota = () => {
     const [searchParams] = useSearchParams();
     const { id = searchParams.get('id'), notaABM } = location.state || {};
     const idClienteUrl = searchParams.get('cliente');
-    const [Nota, setNota] = useState({});
+    const [NotaApi, setNota] = useState({});
     const [FPUB, setFPUB] = useState("");
     const { id_ruta } = useParams();
-    const [dataLocalNota, setdataLocalNota] = useState(null);
+    // Mock de public/mocksData/datosPorId.json: undefined = todavía buscando, null = no hay
+    const [mockNota, setMockNota] = useState(undefined);
     const [resumenNota, setResumenNota] = useState([]);
     const [loadingUsuarios, setLoadingUsuarios] = useState(false);
     const [paisFiltro, setPaisFiltro] = useState(null);
@@ -46,10 +47,16 @@ const VerNota = () => {
     const [desplazamientoHistoria, setDesplazamientoHistoria] = useState(null); // desde banner_data.desplazamiento
     const [distribucionYtLink, setDistribucionYtLink] = useState(null);
 
+    // Si hay mock, sus secciones pisan a la API (mismo formato que la API)
+    const Nota = mockNota?.nota ? { ...NotaApi, ...mockNota.nota } : NotaApi;
+    const mockActual = mockSegunPais(mockNota, paisFiltro?.pais_id);
+    const metricasNota = mockActual?.metricas ?? resumenNota;
+    const idGeneracion = Nota.id_generacion;
+
     useEffect(() => {
-        if (!id_noti || !TOKEN || !Nota.id_generacion) return;
+        if (!id_noti || !TOKEN || !idGeneracion) return;
         let activo = true;
-        obtenerDistribucionGeneracion(TOKEN, Nota.id_generacion).then((datos) => {
+        obtenerDistribucionGeneracion(TOKEN, idGeneracion).then((datos) => {
             if (activo) {
                 setTipoHistoria(getTipoHistoria(datos?.[0]?.banner_data));
                 setColorHistoria(getColorHistoria(datos?.[0]?.banner_data));
@@ -58,13 +65,16 @@ const VerNota = () => {
             }
         });
         return () => { activo = false; };
-    }, [id_noti, TOKEN, Nota]);
+    }, [id_noti, TOKEN, idGeneracion]);
 
     useEffect(() => {
         if (!id_nota) return;
+        let activo = true;
+        setMockNota(undefined);
         traerDatosDeNota(id_nota).then((data) => {
-            setdataLocalNota(data);
+            if (activo) setMockNota(data);
         });
+        return () => { activo = false; };
     }, [id_nota]);
 
     useEffect(() => {
@@ -114,7 +124,8 @@ const VerNota = () => {
 
     return (
         <div id='pantalla-verNota'>
-             {!cargando && 
+             {/* Se espera al mock para no mostrar primero los datos reales y después los ajustados */}
+             {!cargando && mockNota !== undefined &&
                 <div className="content flex-grow-1 nd-px-page pt-3 pb-5">
                     
                     <div className='row p-0'>
@@ -178,15 +189,15 @@ const VerNota = () => {
                         </div>
 
                         <div className="mb-2 tamaño_barplot">
-                            <BarplotNota id_noti={id_noti} TOKEN={TOKEN} cliente={CLIENTE} fpub={FPUB} dataLocalNota={dataLocalNota?.usuarioDeNota} resumenNota={resumenNota} />
+                            <BarplotNota id_noti={id_noti} TOKEN={TOKEN} cliente={CLIENTE} fpub={FPUB} resumenNota={metricasNota} />
                         </div>
 
                         <div className='datos-resumen row g-1 verNota__widgets'>
                             <div className='back-white cuadro-impresion verNota__widget'>
-                                <PlataformaMasImpresiones resumenCliente={resumenNota} loading={loadingUsuarios} aplicarFiltroMeses={false} />
+                                <PlataformaMasImpresiones resumenCliente={metricasNota} loading={loadingUsuarios} aplicarFiltroMeses={false} />
                             </div>
                             <div className='back-white cuadro-impresion verNota__widget'>
-                                <MediosMasRelevantesNotas id_noti={id_noti} TOKEN={TOKEN} cliente_id={clienteIdNota} dataLocalNota={dataLocalNota?.mediosNoticia} paisFiltro={paisFiltro} />
+                                <MediosMasRelevantesNotas id_noti={id_noti} TOKEN={TOKEN} cliente_id={clienteIdNota} mediosMock={mockActual?.medios} paisFiltro={paisFiltro} />
                             </div>
                         </div>
                     </div>

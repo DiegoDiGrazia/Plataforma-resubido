@@ -12,9 +12,9 @@ import LineChartTwoLines from './LineChartTwoLines.jsx';
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend);
 
-const BarplotNota = ({ dataLocalNota, resumenNota = null}) => {
+// resumenNota: métricas por mes de la API, o del mock de la nota si existe (VerNota decide)
+const BarplotNota = ({ resumenNota = null}) => {
 
-    console.log("LOCAL DATA NOTA", dataLocalNota)
     const [loading, setLoading] = useState(false); // Estado de carga
     const [totales, setTotales] = useState({})
 

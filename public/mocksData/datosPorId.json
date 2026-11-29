@@ -1,61 +1,118 @@
 {
+  "_comoUsar": "Agregar un objeto en 'ids' con el id_noti. Cada sección es opcional y pisa a la API con su mismo formato: 'nota' (se mezcla sobre GET /noticias/:id), 'metricas' (GET /noticias/:id/metricas, un objeto por mes), 'medios' (top de sitios), 'porPais' ({ '<pais_id>': { metricas, medios } } para el filtro de país). Copiar la respuesta real desde la pestaña Network y editar números. Ver '_ejemplo'.",
+  "_ejemplo": {
+    "id_noti": "000000",
+    "nota": {
+      "titulo": "Título que se quiere mostrar"
+    },
+    "metricas": [
+      {
+        "f_dato": "2025-06",
+        "i_facebook_impressions": 19438,
+        "i_facebook_users": 8200,
+        "i_facebook_clicks": 630,
+        "i_facebook_reaction_like": 832,
+        "i_facebook_comments": 943,
+        "i_facebook_shared": 105,
+        "i_instagram_impressions": 43350,
+        "i_instagram_users": 15100,
+        "i_instagram_clicks": 1033,
+        "i_instagram_like": 730,
+        "i_instagram_comments": 33,
+        "i_instagram_shared": 929,
+        "i_search_impressions": 215430,
+        "i_search_clicks": 327,
+        "i_dv360_impressions": 0,
+        "i_dv360_users": 0,
+        "i_dv360_clicks": 0,
+        "i_youtube_impressions": 0,
+        "i_youtube_users": 0,
+        "i_x_impressions": 0,
+        "i_x_users": 0
+      }
+    ],
+    "medios": [
+      { "sitio": "clarin.com", "impresiones": 16302 },
+      { "sitio": "lanacion.com", "impresiones": 1132 }
+    ],
+    "porPais": {
+      "1": {
+        "medios": [
+          { "sitio": "clarin.com", "impresiones": 9000 }
+        ]
+      }
+    }
+  },
   "ids": [
     {
+      "id_noti": "201340719",
+      "_cliente": "eddis (id_cliente 396)",
+      "metricas": [
+        {
+          "f_dato": "2026-11",
+          "i_dv360_impressions": 77643,
+          "i_dv360_users": 25881,
+          "i_dv360_clicks": 140,
+          "i_facebook_impressions": 33262,
+          "i_facebook_users": 16631,
+          "i_facebook_clicks": 75,
+          "i_instagram_impressions": 22175,
+          "i_instagram_users": 11088,
+          "i_instagram_clicks": 50,
+          "i_youtube_impressions": 29694,
+          "i_youtube_users": 9898,
+          "i_youtube_clicks": 153,
+          "i_search_impressions": 30354,
+          "i_search_clicks": 1108,
+          "i_x_impressions": 0,
+          "i_x_users": 0
+        }
+      ]
+    },
+    {
       "id_noti": "1004170",
-      "usuarioDeNota": 
-        [
-            {
-                "periodo": "2025-06",
-                "impresiones_total": 278208,
-                "usuarios_total": 103199
-            },
-            {
-                "periodo": "2025-07",
-                "impresiones_total": 0,
-                "usuarios_total": 0
-            },
-            {
-                "periodo": "2025-08",
-                "impresiones_total": 0,
-                "usuarios_total": 0
-            }
-        ],
-        "impresionesNoticias" :  {
-            "facebook": "19438",
-            "instagram": "43350",
-            "busqueda": "215430",
-            "nd": 0,
-            "instagram_share": "929",
-            "instagram_like": "730",
-            "instagram_comment": "33",
-            "instagram_clicks": "1033",
-            "facebook_share": "105",
-            "facebook_like": "832",
-            "facebook_comment": "943",
-            "facebook_clicks": "630",
-            "google_clicks": "327"
+      "medios": [
+        {
+          "appurl_id": "9062",
+          "impresiones": "33973",
+          "imagen": "/img/54248470061523198.png",
+          "sitio": "snt.com"
         },
-        "mediosNoticia": 
-            [
-            {
-                "appurl_id": "9062",
-                "impresiones": "33973",
-                "imagen": "/img/54248470061523198.png",
-                "sitio": "snt.com"
-            },
-            {
-                "appurl_id": "9286",
-                "impresiones": "16302",
-                "imagen": "/img/39897110288453138.png",
-                "sitio": "clarin.com"
-            },            {
-                "appurl_id": "43158",
-                "impresiones": "1132",
-                "imagen": "/img/92348418515225632.png",
-                "sitio": "lanacion.com"
-            }
-        ]
-    }  
+        {
+          "appurl_id": "9286",
+          "impresiones": "16302",
+          "imagen": "/img/39897110288453138.png",
+          "sitio": "clarin.com"
+        },
+        {
+          "appurl_id": "43158",
+          "impresiones": "1132",
+          "imagen": "/img/92348418515225632.png",
+          "sitio": "lanacion.com"
+        }
+      ],
+      "_formatoViejoSinUsar": {
+        "usuarioDeNota": [
+          { "periodo": "2025-06", "impresiones_total": 278208, "usuarios_total": 103199 },
+          { "periodo": "2025-07", "impresiones_total": 0, "usuarios_total": 0 },
+          { "periodo": "2025-08", "impresiones_total": 0, "usuarios_total": 0 }
+        ],
+        "impresionesNoticias": {
+          "facebook": "19438",
+          "instagram": "43350",
+          "busqueda": "215430",
+          "nd": 0,
+          "instagram_share": "929",
+          "instagram_like": "730",
+          "instagram_comment": "33",
+          "instagram_clicks": "1033",
+          "facebook_share": "105",
+          "facebook_like": "832",
+          "facebook_comment": "943",
+          "facebook_clicks": "630",
+          "google_clicks": "327"
+        }
+      }
+    }
   ]
 }
-

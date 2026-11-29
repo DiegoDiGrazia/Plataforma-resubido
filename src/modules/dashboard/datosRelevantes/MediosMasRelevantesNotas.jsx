@@ -25,23 +25,26 @@ function reduceByKeyMedios(lista_medios) {
     }, {});
 }
 
-const MediosMasRelevantesNotas = ({ id_noti, TOKEN, cliente_id, dataLocalNota, paisFiltro }) => {
+// mediosMock (public/mocksData/datosPorId.json → "medios"): si viene, reemplaza a la API
+const MediosMasRelevantesNotas = ({ id_noti, TOKEN, cliente_id, mediosMock, paisFiltro }) => {
     const [mediosNota, setMediosNota] = useState([]);
 
     useEffect(() => {
-        if (cliente_id && id_noti) {
-
-            obtenerTopMediosNoticia(TOKEN, cliente_id, id_noti, paisFiltro?.pais_id)
+        if (mediosMock) {
+            setMediosNota(mediosMock);
+            return;
+        }
+        if (!cliente_id || !id_noti) return;
+        let activo = true;
+        obtenerTopMediosNoticia(TOKEN, cliente_id, id_noti, paisFiltro?.pais_id)
             .then((resultado) => {
-            if (resultado) {
-                setMediosNota(dataLocalNota ? dataLocalNota : (resultado[0]?.medios || []));
-            }
+                if (activo && resultado) setMediosNota(resultado[0]?.medios || []);
             })
             .catch((error) => {
                 console.error('Error al hacer la solicitud:', error);
             });
-        }
-    }, [TOKEN, id_noti, cliente_id, paisFiltro]);
+        return () => { activo = false; };
+    }, [TOKEN, id_noti, cliente_id, paisFiltro, mediosMock]);
 
     const todosLosMediosSinRepetir = Object.values(reduceByKeyMedios(mediosNota));
     const listaTresMedios = todosLosMediosSinRepetir
