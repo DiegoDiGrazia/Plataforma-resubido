@@ -32,13 +32,22 @@
       }
     ],
     "medios": [
-      { "sitio": "clarin.com", "impresiones": 16302 },
-      { "sitio": "lanacion.com", "impresiones": 1132 }
+      {
+        "sitio": "clarin.com",
+        "impresiones": 16302
+      },
+      {
+        "sitio": "lanacion.com",
+        "impresiones": 1132
+      }
     ],
     "porPais": {
       "1": {
         "medios": [
-          { "sitio": "clarin.com", "impresiones": 9000 }
+          {
+            "sitio": "clarin.com",
+            "impresiones": 9000
+          }
         ]
       }
     }
@@ -49,21 +58,135 @@
       "_cliente": "eddis (id_cliente 396)",
       "metricas": [
         {
-          "f_dato": "2026-11",
-          "i_dv360_impressions": 77643,
-          "i_dv360_users": 25881,
-          "i_dv360_clicks": 140,
-          "i_facebook_impressions": 33262,
-          "i_facebook_users": 16631,
-          "i_facebook_clicks": 75,
-          "i_instagram_impressions": 22175,
-          "i_instagram_users": 11088,
-          "i_instagram_clicks": 50,
-          "i_youtube_impressions": 29694,
-          "i_youtube_users": 9898,
-          "i_youtube_clicks": 153,
-          "i_search_impressions": 30354,
-          "i_search_clicks": 1108,
+          "f_dato": "2026-11-06",
+          "i_dv360_impressions": 13199,
+          "i_dv360_users": 4400,
+          "i_dv360_clicks": 24,
+          "i_facebook_impressions": 8981,
+          "i_facebook_users": 4490,
+          "i_facebook_clicks": 20,
+          "i_instagram_impressions": 6431,
+          "i_instagram_users": 3216,
+          "i_instagram_clicks": 14,
+          "i_youtube_impressions": 6533,
+          "i_youtube_users": 2177,
+          "i_youtube_clicks": 34,
+          "i_search_impressions": 6071,
+          "i_search_clicks": 222,
+          "i_x_impressions": 0,
+          "i_x_users": 0
+        },
+        {
+          "f_dato": "2026-11-07",
+          "i_dv360_impressions": 12423,
+          "i_dv360_users": 4141,
+          "i_dv360_clicks": 22,
+          "i_facebook_impressions": 7318,
+          "i_facebook_users": 3659,
+          "i_facebook_clicks": 17,
+          "i_instagram_impressions": 4657,
+          "i_instagram_users": 2328,
+          "i_instagram_clicks": 11,
+          "i_youtube_impressions": 5642,
+          "i_youtube_users": 1880,
+          "i_youtube_clicks": 29,
+          "i_search_impressions": 5464,
+          "i_search_clicks": 199,
+          "i_x_impressions": 0,
+          "i_x_users": 0
+        },
+        {
+          "f_dato": "2026-11-08",
+          "i_dv360_impressions": 11647,
+          "i_dv360_users": 3882,
+          "i_dv360_clicks": 21,
+          "i_facebook_impressions": 5322,
+          "i_facebook_users": 2661,
+          "i_facebook_clicks": 12,
+          "i_instagram_impressions": 3548,
+          "i_instagram_users": 1774,
+          "i_instagram_clicks": 8,
+          "i_youtube_impressions": 4751,
+          "i_youtube_users": 1584,
+          "i_youtube_clicks": 25,
+          "i_search_impressions": 4857,
+          "i_search_clicks": 177,
+          "i_x_impressions": 0,
+          "i_x_users": 0
+        },
+        {
+          "f_dato": "2026-11-09",
+          "i_dv360_impressions": 11258,
+          "i_dv360_users": 3753,
+          "i_dv360_clicks": 20,
+          "i_facebook_impressions": 3991,
+          "i_facebook_users": 1996,
+          "i_facebook_clicks": 9,
+          "i_instagram_impressions": 2661,
+          "i_instagram_users": 1331,
+          "i_instagram_clicks": 6,
+          "i_youtube_impressions": 4157,
+          "i_youtube_users": 1386,
+          "i_youtube_clicks": 21,
+          "i_search_impressions": 4249,
+          "i_search_clicks": 155,
+          "i_x_impressions": 0,
+          "i_x_users": 0
+        },
+        {
+          "f_dato": "2026-11-10",
+          "i_dv360_impressions": 10482,
+          "i_dv360_users": 3494,
+          "i_dv360_clicks": 19,
+          "i_facebook_impressions": 3326,
+          "i_facebook_users": 1663,
+          "i_facebook_clicks": 8,
+          "i_instagram_impressions": 1996,
+          "i_instagram_users": 998,
+          "i_instagram_clicks": 4,
+          "i_youtube_impressions": 3266,
+          "i_youtube_users": 1089,
+          "i_youtube_clicks": 17,
+          "i_search_impressions": 3642,
+          "i_search_clicks": 133,
+          "i_x_impressions": 0,
+          "i_x_users": 0
+        },
+        {
+          "f_dato": "2026-11-11",
+          "i_dv360_impressions": 9705,
+          "i_dv360_users": 3235,
+          "i_dv360_clicks": 18,
+          "i_facebook_impressions": 2328,
+          "i_facebook_users": 1164,
+          "i_facebook_clicks": 5,
+          "i_instagram_impressions": 1552,
+          "i_instagram_users": 776,
+          "i_instagram_clicks": 4,
+          "i_youtube_impressions": 2969,
+          "i_youtube_users": 990,
+          "i_youtube_clicks": 15,
+          "i_search_impressions": 3339,
+          "i_search_clicks": 122,
+          "i_x_impressions": 0,
+          "i_x_users": 0
+        },
+        {
+          "f_dato": "2026-11-12",
+          "i_dv360_impressions": 8929,
+          "i_dv360_users": 2976,
+          "i_dv360_clicks": 16,
+          "i_facebook_impressions": 1996,
+          "i_facebook_users": 998,
+          "i_facebook_clicks": 4,
+          "i_instagram_impressions": 1330,
+          "i_instagram_users": 665,
+          "i_instagram_clicks": 3,
+          "i_youtube_impressions": 2376,
+          "i_youtube_users": 792,
+          "i_youtube_clicks": 12,
+          "i_search_impressions": 2732,
+          "i_search_clicks": 100,
           "i_x_impressions": 0,
           "i_x_users": 0
         }
@@ -93,9 +216,21 @@
       ],
       "_formatoViejoSinUsar": {
         "usuarioDeNota": [
-          { "periodo": "2025-06", "impresiones_total": 278208, "usuarios_total": 103199 },
-          { "periodo": "2025-07", "impresiones_total": 0, "usuarios_total": 0 },
-          { "periodo": "2025-08", "impresiones_total": 0, "usuarios_total": 0 }
+          {
+            "periodo": "2025-06",
+            "impresiones_total": 278208,
+            "usuarios_total": 103199
+          },
+          {
+            "periodo": "2025-07",
+            "impresiones_total": 0,
+            "usuarios_total": 0
+          },
+          {
+            "periodo": "2025-08",
+            "impresiones_total": 0,
+            "usuarios_total": 0
+          }
         ],
         "impresionesNoticias": {
           "facebook": "19438",
