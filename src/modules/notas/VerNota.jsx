@@ -3,7 +3,7 @@ import "./nota.css";
 import "./VerNotaPantalla.css";
 import "./VerNota.css";
 import { useSelector } from 'react-redux';
-import { useLocation, useParams, useSearchParams, Link } from 'react-router-dom';
+import { useLocation, useParams, useSearchParams } from 'react-router-dom';
 import BarplotNota from '@/shared/components/charts/BarplotNota';
 import MediosMasRelevantesNotas from '@/modules/dashboard/datosRelevantes/MediosMasRelevantesNotas';
 import { formatearFecha } from '@/modules/dashboard/datosRelevantes/InteraccionPorNota';
@@ -130,16 +130,6 @@ const VerNota = () => {
                     
                     <div className='row p-0'>
                         <div className='col'>
-                            <h4 id="nota">
-                            {!es_demo &&
-                            <nav aria-label="breadcrumb" className="no_print">
-                                <ol className="breadcrumb no_print">
-                                    <li className="breadcrumb-item"><Link to="/notas" className='breadcrumb-item'>{'< '} Notas</Link></li>
-                                    <li className="breadcrumb-item blackActive" aria-current="page">Ver Nota</li>
-                                </ol>
-                            </nav>
-                            }
-                            </h4>
                             <div className="no_print">
                                 <img src={"/images/imagenParaReportes.png"} alt="Reportes" className="imagenParaReporte" />
                             </div>

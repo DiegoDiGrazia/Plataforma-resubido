@@ -8,11 +8,6 @@
 @media screen {
     #pantalla-verNota {
 
-        /* ---------- Breadcrumb: misma sangría que la imagen ---------- */
-        #nota {
-            padding-left: 0;
-        }
-
         /* ---------- Cabecera ----------
            Desktop:  [imagen] [título / fecha / estado·categoría] [país · descargar]
            ≤1440:    [imagen] [título / fecha                              ]
@@ -205,13 +200,20 @@
             .verNota__info {
                 min-height: 0;
             }
+
+            /* Como en 1920: estado arriba y categoría abajo (en una línea no entra la categoría) */
+            .verNota__meta {
+                flex-direction: column;
+                align-items: flex-start;
+            }
         }
 
         /* ---------- Mobile ---------- */
         @media (max-width: 768px) {
-            /* Menos aire arriba del breadcrumb (la barra superior ya separa) */
-            #nota {
-                padding-top: 0;
+            /* En mobile vuelven a la misma línea, como estaba */
+            .verNota__meta {
+                flex-direction: row;
+                align-items: center;
             }
 
             /* Una columna: imagen, título, fecha, estado·categoría, filtros */
