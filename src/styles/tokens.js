@@ -83,13 +83,13 @@ export const chartColors = [
 
 /**
  * Color fijo por tipo de canal en TODOS los gráficos y leyendas (barras,
- * líneas y los puntitos .blue-dot-* de Barplot.css, que usan --nd-chart-1/2/6).
+ * líneas y los puntitos .blue-dot-* de Barplot.css, que usan --nd-chart-1/2/4).
  * Reemplaza los colores de terceros (#34A853, #1877F2, #dc3545).
  */
 export const seriesColors = {
   medios: chartColors[0], // Google / medios — naranja
   redes: chartColors[1],  // RRSS / Meta — azul
-  videos: chartColors[5], // Videos — amarillo de marca (el celeste se confundía con el azul de redes)
+  videos: chartColors[3], // Videos — magenta de marca (el celeste se confundía con el azul de redes)
 };
 
 /** Hex → rgba, para rellenos de área en Chart.js */

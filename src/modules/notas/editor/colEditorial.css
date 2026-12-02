@@ -34,7 +34,7 @@
     color: var(--nd-color-text-inverse);
     background: var(--nd-gray-600);
     display: inline-block;
-    padding: 3px var(--nd-space-3);
+    padding: var(--nd-space-1) var(--nd-space-3);
     border-radius: var(--nd-radius-lg);
     text-transform: uppercase;
     letter-spacing: .04em;
@@ -88,12 +88,19 @@
     color: var(--nd-color-text-muted);
     margin: var(--nd-space-1) 0 0;
 }
-/* Filas "etiqueta + control" de la columna editorial */
+/* Filas "etiqueta + control" de la columna editorial. Si no entran en una línea
+   (celulares chicos, nombres de cuenta largos) el control baja, alineado a la derecha */
 .colEditorial__fila {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
-    gap: var(--nd-space-3);
+    gap: var(--nd-space-2) var(--nd-space-3);
+}
+.colEditorial__fila > :last-child {
+    min-width: 0;
+    max-width: 100%;
+    margin-left: auto;
 }
 .colEditorial__fila--compacta {
     margin-bottom: var(--nd-space-2);
@@ -108,6 +115,7 @@
     gap: var(--nd-space-2);
 }
 .colEditorial__hora {
+    flex-shrink: 0;
     width: auto;
 }
 .colEditorial__label {

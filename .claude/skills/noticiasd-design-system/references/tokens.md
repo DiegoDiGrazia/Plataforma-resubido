@@ -64,7 +64,7 @@ Fuente: `src/styles/tokens.css` (CSS) y `src/styles/tokens.js` (JS). Manual de m
 Orden fijo de series (`chartColors` en tokens.js, `--nd-chart-1…6` en CSS):
 naranja → azul → celeste → magenta → gris → amarillo.
 
-Por canal (`seriesColors`): medios (Google) = naranja, redes (RRSS/Meta) = azul, videos = amarillo de marca (`chartColors[5]`; el celeste se confundía con el azul). Los puntos de leyenda (`.blue-dot-*` en `shared/components/charts/Barplot.css`) usan `--nd-chart-1/2/6`, así barras y leyenda coinciden siempre.
+Por canal (`seriesColors`): medios (Google) = naranja, redes (RRSS/Meta) = azul, videos = magenta de marca (`chartColors[3]`; el celeste se confundía con el azul). Los puntos de leyenda (`.blue-dot-*` en `shared/components/charts/Barplot.css`) usan `--nd-chart-1/2/4`, así barras y leyenda coinciden siempre.
 
 ```js
 import { Chart } from 'chart.js';
