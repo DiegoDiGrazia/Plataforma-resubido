@@ -1,7 +1,8 @@
 import React, { useRef } from 'react';
 import { Button } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
-import { useSelector } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
+import { cerrarSesion } from '@/modules/auth/sesion.js';
 import './Perfil.css';
 
 const FRECUENCIAS_REPORTE = ["Una vez por día", "Todas las semanas", "Una vez por mes"];
@@ -25,7 +26,9 @@ const FilaPerfil = ({ titulo, descripcion, htmlFor, icono, children }) => (
 const Perfil = () => {
     const fileInputRef = useRef(null);
     const navigate = useNavigate();
+    const dispatch = useDispatch();
     const UsuarioActual = useSelector((state) => state.formulario.usuario);
+    const token = useSelector((state) => state.formulario.token);
 
     const handleFileChange = (event) => {
         const file = event.target.files[0];
@@ -124,7 +127,7 @@ const Perfil = () => {
                     titulo="Cerrar sesión"
                     descripcion="¿Querés salir de la cuenta? Hacé clic en cerrar sesión"
                 >
-                    <Button onClick={() => navigate('/')} variant="outline-secondary">
+                    <Button onClick={() => cerrarSesion({ dispatch, navigate, token })} variant="outline-secondary">
                         <i className="bi bi-box-arrow-right" aria-hidden="true" /> Cerrar sesión
                     </Button>
                 </FilaPerfil>

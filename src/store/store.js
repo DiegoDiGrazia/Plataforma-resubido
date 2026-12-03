@@ -15,7 +15,7 @@ import cargadoSlice from "./cargadosSlice.js";
 import datospdfSlice from "./datospdfSlice.js";
 
 // Combina todos los slices
-const rootReducer = combineReducers({
+const appReducer = combineReducers({
   formulario: formularioSlice,
   barplot: barplotSlice,
   dashboard: dashboardSlice,
@@ -25,6 +25,15 @@ const rootReducer = combineReducers({
   cargado: cargadoSlice,
   datospdf: datospdfSlice,
 });
+
+// Cerrar sesión vacía todo el store menos `geo` (países/provincias: no es del usuario y
+// varias pantallas lo usan como lista apenas entran).
+const rootReducer = (state, action) => {
+  if (action.type !== "sesion/cerrar") return appReducer(state, action);
+  const limpio = appReducer(undefined, action);
+  const geo = state?.formulario?.geo;
+  return Array.isArray(geo) ? { ...limpio, formulario: { ...limpio.formulario, geo } } : limpio;
+};
 
 // Migraciones del estado guardado en localStorage
 const aNumero = (id) => (id === "" || id == null ? null : Number(id));

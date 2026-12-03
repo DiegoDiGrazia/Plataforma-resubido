@@ -40,3 +40,9 @@ export const cambiarClave = async (email, clave_actual, clave_nueva) => {
   if (!res.ok) throw await errorDeAuth(res);
   return true;
 };
+
+export const logout = (token) =>
+  fetch(`${BASE_URL}/auth/logout`, {
+    method: "POST",
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  }).catch(() => {});

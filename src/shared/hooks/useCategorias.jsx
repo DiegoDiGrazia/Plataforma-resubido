@@ -1,8 +1,8 @@
+import { EVENTO_SESION_EXPIRADA } from '@/shared/utils/interceptor401.js';
 import { useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import axios from 'axios';
 import { setCategorias, setCategoriasActivasEnStore } from '@/store/crearNotaSlice';
-import { useNavigate } from 'react-router-dom';
 
 const useCategorias = (TOKEN) => {
     const dispatch = useDispatch();
@@ -10,7 +10,6 @@ const useCategorias = (TOKEN) => {
     const categoriasPorNombre = useSelector((state) => state.crearNota.categoriasNombres) || [];
     const categoriasActivas = useSelector((state) => state.crearNota.categoriasActivas) || [];
     // const [categoriasActivas, setCategoriasActivas] = useState([]);
-    const navigate = useNavigate()
 
     // Obtener categorías desde la API
     useEffect(() => {
@@ -31,7 +30,7 @@ const useCategorias = (TOKEN) => {
                 dispatch(setCategorias(response.data.item));
             } else {
                 console.error('Error en la respuesta de la API:', response.data.message);
-                navigate("/");
+                window.dispatchEvent(new Event(EVENTO_SESION_EXPIRADA));
             }
         })
         .catch((error) => {

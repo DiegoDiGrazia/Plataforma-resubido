@@ -7,6 +7,8 @@ const formularioSlice = createSlice({
         email: "",
         contraseña: "",
         token: "",
+        // Vencimiento del token en ms (Date.getTime()), del expires_at del login. null = desconocido.
+        expiresAt: null,
         status: "",
         codigoRecuperacion : "",
         cliente:"",
@@ -20,7 +22,7 @@ const formularioSlice = createSlice({
         municipioUsuario: "",
         paginasDelUsuario: [],
         notaFreemiumDistribucion: {},
-        geo: {},
+        geo: [],
         contratoConFacturacionAbierta: true,
 
     },
@@ -64,6 +66,9 @@ const formularioSlice = createSlice({
         updateActivarTodosLosClientes: (state,action ) =>{
             state.todosLosClientesActivado = action.payload;
         },
+        updateExpiresAt: (state, action) => {
+            state.expiresAt = action.payload;
+        },
         updateGeo: (state, action) => {
             state.geo = action.payload;  // Asignación directa para cadenas de texto
         },
@@ -74,6 +79,7 @@ const formularioSlice = createSlice({
             state.email = "";
             state.contraseña = "";
             state.token = "";
+            state.expiresAt = null;
             state.status = "";
             state.codigoRecuperacion = "";
             state.cliente = "";
@@ -94,5 +100,5 @@ const formularioSlice = createSlice({
 
 export const { updateEmail,updateContratoConFacturacionAbierta,updateEsEditor,updateMunicipioUsuario,
 updatePaginasDelUsuario, updateNotaFreemiumDistribucion, updateProvinciaUsuario, updateGeo,
-    updateToken, updateCliente, updateIdCliente, setTodosLosClientes,updateUsuario, updateActivarTodosLosClientes,resetFormulario } = formularioSlice.actions;
+    updateToken, updateExpiresAt, updateCliente, updateIdCliente, setTodosLosClientes,updateUsuario, updateActivarTodosLosClientes,resetFormulario } = formularioSlice.actions;
 export default formularioSlice.reducer;

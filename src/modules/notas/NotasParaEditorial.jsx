@@ -1,4 +1,5 @@
 import React from 'react';
+import { EVENTO_SESION_EXPIRADA } from '@/shared/utils/interceptor401.js';
 import { Button } from 'react-bootstrap';
 import { useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
@@ -239,7 +240,7 @@ const NotasParaEditorial = () => {
     })
     .then((data) => {
         if (data.message === "Token Invalido") {
-            navigate("/");
+            window.dispatchEvent(new Event(EVENTO_SESION_EXPIRADA));
             return;
         }
 
@@ -296,7 +297,7 @@ const NotasParaEditorial = () => {
         })
         .then((data) => {
             if (data.message === "Token Invalido") {
-                navigate("/");
+                window.dispatchEvent(new Event(EVENTO_SESION_EXPIRADA));
                 return;
             }
 

@@ -9,7 +9,10 @@ import './LayoutConSidebar.css';
 
 const LayoutConSidebar = () => {
     const id_cliente = useSelector((state) => state.formulario.id_cliente);
-    const { mostrarModal, reloguear } = useSessionManager();
+    const { mostrarModal, reloguear, vencidaAlEntrar } = useSessionManager();
+
+    // Sesión vencida al abrir la app: useSessionManager redirige al login; no se monta la pantalla
+    if (vencidaAlEntrar) return null;
 
     return (
         <div className="app-layout">

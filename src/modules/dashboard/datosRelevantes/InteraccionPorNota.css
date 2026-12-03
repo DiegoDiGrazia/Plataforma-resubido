@@ -143,6 +143,7 @@
         height: 36px;
         padding: var(--nd-space-1);
         object-fit: contain;
+        background-color: var(--nd-color-bg-surface);
         border: var(--nd-border-width) solid var(--nd-color-border);
         border-radius: var(--nd-radius-lg);
         box-shadow: var(--nd-shadow-sm);

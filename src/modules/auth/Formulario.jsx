@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { useDispatch } from 'react-redux';
+import { useDispatch, useStore } from 'react-redux';
 import { Button } from 'react-bootstrap';
 import './Formulario.css';
 import { updateGeo, resetFormulario } from '@/store/formularioSlice';
 import { obtenerGeo } from '@/api/geosApi.js';
-import { useNavigate } from 'react-router-dom';
+import { Navigate, useNavigate } from 'react-router-dom';
 import VideoBienvenida from './VideoBienvenida';
-import { autenticar, guardarSesion, rutaInicial } from './sesion.js';
+import { autenticar, guardarSesion, rutaInicial, limpiarSesionLocal, sesionVencida } from './sesion.js';
 import { useCuentaRegresiva, formatearCuentaRegresiva } from '@/shared/hooks/useCuentaRegresiva.js';
 
 const Formulario = () => {
@@ -18,6 +18,17 @@ const Formulario = () => {
     const [cargando, setCargando] = useState(false);
     const [segundosBloqueo, setSegundosBloqueo] = useCuentaRegresiva();
     const [rutaDestino, setRutaDestino] = useState(null)
+    const store = useStore();
+    // Con la sesión vigente (según expires_at, sin llamar al backend), /login lleva al inicio.
+    // Se mira una sola vez al entrar: después del login es el video de bienvenida el que navega.
+    const [sesionAlEntrar] = useState(() => {
+        const formulario = store.getState().formulario;
+        return { ...formulario, vencida: sesionVencida(formulario) };
+    });
+
+    useEffect(() => {
+        if (sesionAlEntrar.vencida && sesionAlEntrar.token) limpiarSesionLocal(dispatch);
+    }, [sesionAlEntrar, dispatch]);
 
     useEffect(() => {
         obtenerGeo().then((datos) => {
@@ -57,6 +68,10 @@ const Formulario = () => {
         : segundosBloqueo > 0
             ? `Probá de nuevo en ${formatearCuentaRegresiva(segundosBloqueo)}`
             : 'Iniciar sesión';
+
+    if (!sesionAlEntrar.vencida && sesionAlEntrar.usuario) {
+        return <Navigate to={rutaInicial(sesionAlEntrar.usuario)} replace />;
+    }
 
     return (
         <div className="container-fluid containerFormulario">
