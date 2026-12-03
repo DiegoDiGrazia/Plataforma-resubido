@@ -125,9 +125,8 @@ const handleSave = () => {
 
     const esNuevoUsuario = formData.id === "0";
 
-    // Editar: solo id_cliente. Crear: todavía manda también el nombre (cliente).
     const peticion = esNuevoUsuario
-      ? crearUsuario(TOKEN, { ...payload, cliente: formData.cliente || "" })
+      ? crearUsuario(TOKEN, payload)
       : editarUsuario(TOKEN, formData.id, payload);
 
     peticion
