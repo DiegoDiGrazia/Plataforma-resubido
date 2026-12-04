@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { obtenerPoblacion } from '@/api/apisUsuarios';
 import { editarDistribucionGeneracion } from '@/api/apis';
 import { useSelector } from 'react-redux';
+import { Modal, Button } from 'react-bootstrap';
 import { mismoId } from '@/shared/utils/clientes';
 
 const obtenerColorDeEstadoDistribucionDeNota = (valor) => {
@@ -134,25 +135,20 @@ const IconosDistribucionConMonto = ({ nota, token, geo, contratos }) => {
 
     return (
         <>
-        {showConfirmacion && (
-            <div className="modal fade show d-block nd-bg-overlay" tabIndex="-1">
-                <div className="modal-dialog modal-dialog-centered">
-                    <div className="modal-content">
-                        <div className="modal-header">
-                            <h5 className="modal-title">Confirmación</h5>
-                            <button type="button" className="btn-close" onClick={cancelarAccion}></button>
-                        </div>
-                        <div className="modal-body">
-                            <p>¿Seguro que quiere marcar forzosamente la nota como distribuida en <strong>{plataformaConfirmacion}</strong>?</p>
-                        </div>
-                        <div className="modal-footer">
-                            <button className="btn btn-secondary" onClick={cancelarAccion}>Cancelar</button>
-                            <button className="btn btn-primary" onClick={confirmarAccion}>Confirmar</button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        )}
+        {/* Modal de react-bootstrap: se monta en el body (portal), así no queda
+            atrapado dentro de la tarjeta de la nota ni debajo del sidebar */}
+        <Modal show={showConfirmacion} onHide={cancelarAccion} centered>
+            <Modal.Header closeButton>
+                <Modal.Title as="h5">Confirmación</Modal.Title>
+            </Modal.Header>
+            <Modal.Body>
+                <p className="mb-0">¿Seguro que quiere marcar forzosamente la nota como distribuida en <strong>{plataformaConfirmacion}</strong>?</p>
+            </Modal.Body>
+            <Modal.Footer>
+                <Button variant="secondary" onClick={cancelarAccion}>Cancelar</Button>
+                <Button variant="primary" onClick={confirmarAccion}>Confirmar</Button>
+            </Modal.Footer>
+        </Modal>
         <div className="col-3 distribucion__presupuestos">
             <div className="row p-1 distribucion__presupuestos-titulo"><strong>Presupuestos plataformas</strong></div>
             {PLATAFORMAS.map((plataforma) => (
