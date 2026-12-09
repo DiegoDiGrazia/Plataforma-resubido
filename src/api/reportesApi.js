@@ -53,6 +53,26 @@ export const obtenerReporteIntegrado = async (token, id_cliente, anio, mes) => {
   return res.json();
 };
 
+// Genera con IA las conclusiones del reporte (puede tardar: corta a los 120 s)
+export const generarConclusionesIA = async (token, id_cliente, anio, mes) => {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 120000);
+  try {
+    const res = await fetch(`${baseReporte(id_cliente, anio, mes)}/conclusiones/generar`, {
+      method: "POST",
+      headers: headers(token),
+      signal: controller.signal,
+    });
+    if (!res.ok) await lanzarError(res);
+    return res.json().catch(() => null);
+  } catch (err) {
+    if (err.name === "AbortError") throw new Error("La generación tardó demasiado. Probá de nuevo.");
+    throw err;
+  } finally {
+    clearTimeout(timeout);
+  }
+};
+
 // term_id de una nota a partir de su idGeneracion
 export const obtenerIdNoti = async (token, idGeneracion) => {
   const res = await fetch(`${BASE_URL}/generaciones/${idGeneracion}`, {

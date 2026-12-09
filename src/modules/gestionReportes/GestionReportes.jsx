@@ -12,6 +12,7 @@ import {
   obtenerPersonalizacion,
   guardarPersonalizacion,
   eliminarPersonalizacion,
+  generarConclusionesIA,
 } from '@/api/reportesApi';
 
 // ---------------- DEFINICION DE CAMPOS ----------------
@@ -77,7 +78,45 @@ const urlReportePublico = (periodo, nombreCliente) =>
     ? `${URL_REPORTES}/${encodeURIComponent(nombreClienteEnUrl(nombreCliente))}/${periodo.mes}-${periodo.anio}`
     : undefined;
 
-const aTexto = (v) => (v === null || v === undefined ? '' : String(v));
+// Las conclusiones pueden venir como texto (cargadas a mano) o como objeto generado por IA:
+// { hallazgo, destacado, recomendacion }
+const SECCIONES_CONCLUSION = [
+  { clave: 'hallazgo', etiqueta: 'Hallazgo' },
+  { clave: 'destacado', etiqueta: 'Destacado' },
+  { clave: 'recomendacion', etiqueta: 'Recomendación' },
+];
+
+const esConclusionIA = (c) => c !== null && typeof c === 'object';
+
+const conclusionesATexto = (c) => {
+  if (c === null || c === undefined) return '';
+  if (!esConclusionIA(c)) return String(c);
+  return SECCIONES_CONCLUSION
+    .filter(({ clave }) => c[clave])
+    .map(({ clave, etiqueta }) => `${etiqueta}: ${c[clave]}`)
+    .join('\n\n');
+};
+
+const aTexto = (v) => (v === null || v === undefined ? '' : esConclusionIA(v) ? conclusionesATexto(v) : String(v));
+
+const Conclusiones = ({ valor, vacio = 'Sin conclusiones', className = '' }) => {
+  if (!valor || (esConclusionIA(valor) && !conclusionesATexto(valor))) {
+    return <div className={className}><em className="text-muted">{vacio}</em></div>;
+  }
+  if (!esConclusionIA(valor)) {
+    return <div className={`gestion__texto-libre ${className}`}>{valor}</div>;
+  }
+  return (
+    <div className={className}>
+      {SECCIONES_CONCLUSION.filter(({ clave }) => valor[clave]).map(({ clave, etiqueta }) => (
+        <div key={clave} className="mb-2">
+          <strong>{etiqueta}:</strong>
+          <div className="gestion__texto-libre">{valor[clave]}</div>
+        </div>
+      ))}
+    </div>
+  );
+};
 
 // Valores de referencia (lo que muestra hoy el reporte) para cada nivel
 const valoresActualesCliente = (reporte) => {
@@ -136,6 +175,7 @@ const GestionReportes = () => {
   const [mostrarAvanzado, setMostrarAvanzado] = useState(false);
   const [cargandoEditor, setCargandoEditor] = useState(false);
   const [guardando, setGuardando] = useState(false);
+  const [generandoIA, setGenerandoIA] = useState(false);
 
   // Confirmacion de borrado
   const [aBorrar, setABorrar] = useState(null); // { nivel, nota, medio, descripcion }
@@ -369,6 +409,23 @@ const GestionReportes = () => {
     }
   };
 
+  // ---------------- CONCLUSIONES IA ----------------
+
+  const generarConclusiones = async () => {
+    if (!periodoCargado || generandoIA) return;
+    const { idCliente: idc, anio: a, mes: m } = periodoCargado;
+    setGenerandoIA(true);
+    try {
+      await generarConclusionesIA(token, idc, a, m);
+      toastExito('¡Conclusiones generadas con IA!');
+      await cargarReporte();
+    } catch (err) {
+      toastError(err.message || 'No se pudieron generar las conclusiones.');
+    } finally {
+      setGenerandoIA(false);
+    }
+  };
+
   // ---------------- RENDER HELPERS ----------------
 
   const badgePersonalizado = (activo) => activo
@@ -398,7 +455,7 @@ const GestionReportes = () => {
         rows={4}
         value={form.conclusiones ?? ''}
         maxLength={MAX_CONCLUSIONES}
-        placeholder={editor?.referencia?.conclusiones || 'Sin conclusiones'}
+        placeholder={conclusionesATexto(editor?.referencia?.conclusiones) || 'Sin conclusiones'}
         onChange={(e) => cambiarCampo('conclusiones', e.target.value)}
       />
       <Form.Text muted>{(form.conclusiones ?? '').length}/{MAX_CONCLUSIONES}</Form.Text>
@@ -565,6 +622,12 @@ const GestionReportes = () => {
                 >
                   <i className="bi bi-box-arrow-up-right me-1" />Ver reporte
                 </Button>
+                <Button size="sm" variant="outline-primary" onClick={generarConclusiones} disabled={generandoIA}
+                  title="Genera con IA las conclusiones del reporte (puede tardar hasta 2 minutos)">
+                  {generandoIA
+                    ? <><Spinner animation="border" size="sm" className="me-1" />Generando…</>
+                    : <><i className="bi bi-stars me-1" />Generar conclusión IA</>}
+                </Button>
                 <Button size="sm" variant="outline-secondary" onClick={() => abrirEditor({ nivel: 'cliente' })}>
                   <i className="bi bi-pencil-fill me-1" />Editar
                 </Button>
@@ -582,7 +645,7 @@ const GestionReportes = () => {
                   <div className="col"><div className="small text-muted">Usuarios</div><h5>{formatearNumero(reporte.resumen?.usuarios)}</h5></div>
                 </div>
                 <div className="small text-muted">Conclusiones</div>
-                <div className="gestion__texto-libre">{reporte.conclusiones || <em className="text-muted">Sin conclusiones</em>}</div>
+                <Conclusiones valor={reporte.conclusiones} />
               </div>
             </div>
 
@@ -642,9 +705,7 @@ const GestionReportes = () => {
                         </Table>
 
                         <div className="small text-muted">Conclusiones</div>
-                        <div className="mb-3 gestion__texto-libre">
-                          {nota.conclusiones || <em className="text-muted">Sin conclusiones</em>}
-                        </div>
+                        <Conclusiones valor={nota.conclusiones} className="mb-3" />
 
                         <div className="d-flex align-items-center mb-2">
                           <strong className="me-auto">Medios ({nota.medios?.length || 0})</strong>
@@ -664,7 +725,7 @@ const GestionReportes = () => {
                                 <tr key={md.nombre}>
                                   <td>{md.nombre}{medioPers && <Badge bg="warning" text="dark" className="ms-2">Personalizado</Badge>}</td>
                                   <td>{formatearNumero(md.impresiones)}</td>
-                                  <td className="small gestion__texto-libre">{md.conclusiones || '-'}</td>
+                                  <td className="small"><Conclusiones valor={md.conclusiones} vacio="-" /></td>
                                   <td className="text-nowrap">
                                     <Button size="sm" variant="link" title="Editar medio" disabled={!idNoti}
                                       onClick={() => abrirEditor({ nivel: 'medio', nota, medio: md })}>
