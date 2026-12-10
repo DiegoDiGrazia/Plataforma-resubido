@@ -31,6 +31,17 @@ export const login = async (email, clave) => {
   return res.json();
 };
 
+// Login con Google: manda el credential (ID token) tal cual; responde igual que /auth/login.
+export const loginGoogle = async (credential) => {
+  const res = await fetch(`${BASE_URL}/auth/google`, {
+    method: "POST",
+    headers: jsonHeaders,
+    body: JSON.stringify({ credential }),
+  });
+  if (!res.ok) throw await errorDeAuth(res);
+  return res.json();
+};
+
 export const cambiarClave = async (email, clave_actual, clave_nueva) => {
   const res = await fetch(`${BASE_URL}/auth/clave`, {
     method: "PATCH",

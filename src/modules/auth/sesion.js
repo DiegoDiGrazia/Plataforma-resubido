@@ -1,4 +1,5 @@
-import { login, logout } from '@/api/authApi.js';
+import { login, loginGoogle, logout } from '@/api/authApi.js';
+import { desactivarAutoSelectGoogle } from './googleIdentity.js';
 import { persistor } from '@/store/store.js';
 import { updateEmail, updateToken, updateExpiresAt, updateCliente, updateIdCliente, updateEsEditor, updateUsuario } from '@/store/formularioSlice';
 
@@ -16,6 +17,13 @@ const normalizarUsuario = (usuario) => ({
 // para que la pantalla decida que mostrar.
 export const autenticar = async (email, clave) => {
     const { token, expires_at, usuario } = await login(email, clave);
+    return { token, expiresAt: aMilisegundos(expires_at), usuario: normalizarUsuario(usuario) };
+};
+
+// Login con Google: mismo formato de sesión que autenticar. Sin 403 (no exige cambiar la clave)
+// ni 429; los errores (401) traen el mensaje para mostrar en err.message.
+export const autenticarConGoogle = async (credential) => {
+    const { token, expires_at, usuario } = await loginGoogle(credential);
     return { token, expiresAt: aMilisegundos(expires_at), usuario: normalizarUsuario(usuario) };
 };
 
@@ -53,6 +61,7 @@ export const limpiarSesionLocal = (dispatch) => {
 
 export const cerrarSesion = ({ dispatch, navigate, token }) => {
     logout(token);
+    desactivarAutoSelectGoogle();
     limpiarSesionLocal(dispatch);
 
     const canal = new BroadcastChannel('sesion_plataforma');

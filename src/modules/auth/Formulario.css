@@ -85,6 +85,30 @@
         margin-top: var(--nd-space-2);
     }
 
+    /* Login con Google: separador "o" con líneas a los costados y el botón de Google centrado
+       (el botón lo dibuja Google en un iframe; se reserva su alto para que no salte el layout) */
+    .containerFormulario__separador {
+        display: flex;
+        align-items: center;
+        gap: var(--nd-space-3);
+        margin: var(--nd-space-4) 0;
+        font-size: var(--nd-font-size-sm);
+        color: var(--nd-color-text-muted);
+    }
+
+    .containerFormulario__separador::before,
+    .containerFormulario__separador::after {
+        content: '';
+        flex: 1;
+        border-top: var(--nd-border-width) solid var(--nd-color-border);
+    }
+
+    .containerFormulario__google {
+        display: flex;
+        justify-content: center;
+        min-height: var(--nd-space-10);
+    }
+
     @media (max-width: 768px) {
         padding: var(--nd-space-5);
 

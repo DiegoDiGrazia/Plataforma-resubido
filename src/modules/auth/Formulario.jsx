@@ -6,7 +6,9 @@ import { updateGeo, resetFormulario } from '@/store/formularioSlice';
 import { obtenerGeo } from '@/api/geosApi.js';
 import { Navigate, useNavigate } from 'react-router-dom';
 import VideoBienvenida from './VideoBienvenida';
-import { autenticar, guardarSesion, rutaInicial, limpiarSesionLocal, sesionVencida } from './sesion.js';
+import { autenticar, autenticarConGoogle, guardarSesion, rutaInicial, limpiarSesionLocal, sesionVencida } from './sesion.js';
+import BotonGoogle from './BotonGoogle';
+import { googleHabilitado } from './googleIdentity.js';
 import { useCuentaRegresiva, formatearCuentaRegresiva } from '@/shared/hooks/useCuentaRegresiva.js';
 
 const Formulario = () => {
@@ -58,6 +60,24 @@ const Formulario = () => {
             }
             setError(err.status ? err.message : 'No se pudo conectar con el servidor. Probá de nuevo.');
             console.error('Error al iniciar sesión:', err);
+        } finally {
+            setCargando(false);
+        }
+    };
+
+    const handleLoginGoogle = async (credential) => {
+        if (cargando) return;
+
+        setError('');
+        setCargando(true);
+        try {
+            const sesion = await autenticarConGoogle(credential);
+            dispatch(resetFormulario());
+            guardarSesion(dispatch, sesion.usuario.email, sesion);
+            setRutaDestino(rutaInicial(sesion.usuario));
+        } catch (err) {
+            setError(err.status ? err.message : 'No se pudo conectar con el servidor. Probá de nuevo.');
+            console.error('Error al iniciar sesión con Google:', err);
         } finally {
             setCargando(false);
         }
@@ -115,6 +135,12 @@ const Formulario = () => {
                     </Button>
                     <Button variant="link" className="containerFormulario__link" onClick={() => navigate('/cambiar-clave', { state: { email } })}>Cambiar mi contraseña</Button>
                 </form>
+                {googleHabilitado && (
+                    <>
+                        <div className="containerFormulario__separador" aria-hidden="true">o</div>
+                        <BotonGoogle onCredential={handleLoginGoogle} mostrarOneTap={!rutaDestino} />
+                    </>
+                )}
             </div>
             {rutaDestino && (
                 <VideoBienvenida
