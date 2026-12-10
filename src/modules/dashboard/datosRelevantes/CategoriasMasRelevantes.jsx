@@ -1,4 +1,5 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
+import EstadoVacio from '@/shared/components/EstadoVacio';
 import "./InteraccionPorNota.css";
 import { useSelector, useDispatch } from 'react-redux';
 import { obtenerTopCategorias } from '@/api/dashboardApi';
@@ -29,6 +30,7 @@ const CategoriasMasRelevantes = ({datosLocales, paisFiltro}) => {
     const token = useSelector((state) => state.formulario.token);
     const FiltroActual = useSelector((state) => state.dashboard.filtro);
     const ultimaFechaCargadaBarplot = useSelector((state) => state.barplot.ultimaFechaCargadaBarplot);
+    const [cargando, setCargando] = useState(true);
 
     useEffect(() => {
         let periodos = periodos_api.split(",");
@@ -36,6 +38,7 @@ const CategoriasMasRelevantes = ({datosLocales, paisFiltro}) => {
         let [anio, mes] = periodos[periodos.length - 1].split("-");
         let ultimo_dia = new Date(anio, mes, 0).getDate(); // mes siguiente (implícito) y día 0 => último día del mes anterior
         let fecha_fin_creacion = `${anio}-${mes}-${ultimo_dia.toString().padStart(2, '0')}`;
+        setCargando(true);
         obtenerTopCategorias(token, cliente_id, {
             fecha_inicio_creacion,
             fecha_fin_creacion,
@@ -49,7 +52,8 @@ const CategoriasMasRelevantes = ({datosLocales, paisFiltro}) => {
         })
         .catch((error) => {
             console.error('Error al hacer la solicitud:', error);
-        });
+        })
+        .finally(() => setCargando(false));
     }, [cliente_id, ultimaFechaCargadaBarplot, paisFiltro]);
 
     const categoriasPorMes = filtrarUltimosMeses(useSelector(state => state.interaccionesPorNota.categoriasMayorInteraccion || []), FiltroActual, 'periodo');
@@ -84,7 +88,15 @@ const CategoriasMasRelevantes = ({datosLocales, paisFiltro}) => {
                     <img src="/images/help-circle.png" alt="Descripción" className="info-icon no-print" title="Son las categorías de tu contenido en las que generaste mayores intereses de los usuarios que las vieron." />
                 </p>
             </div>
-            {listaTresCategorias.map(renderCategoria)}
+            {listaTresCategorias.length > 0 ? listaTresCategorias.map(renderCategoria) : (
+                <EstadoVacio
+                    icono="bi-tags"
+                    titulo="Todavía no hay categorías destacadas"
+                    cargando={cargando && !datosLocales}
+                >
+                    Acá vas a ver las categorías de tus notas que más interés generaron.
+                </EstadoVacio>
+            )}
         </div>
     );
 };

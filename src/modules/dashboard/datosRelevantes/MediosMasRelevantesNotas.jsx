@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import EstadoVacio from '@/shared/components/EstadoVacio';
 import "./InteraccionPorNota.css";
 import { obtenerTopMediosNoticia } from '@/api/dashboardApi';
 import { formatNumberMiles } from '@/modules/dashboard/Dashboard';
@@ -28,21 +29,25 @@ function reduceByKeyMedios(lista_medios) {
 // mediosMock (public/mocksData/datosPorId.json → "medios"): si viene, reemplaza a la API
 const MediosMasRelevantesNotas = ({ id_noti, TOKEN, cliente_id, mediosMock, paisFiltro }) => {
     const [mediosNota, setMediosNota] = useState([]);
+    const [cargando, setCargando] = useState(true);
 
     useEffect(() => {
         if (mediosMock) {
             setMediosNota(mediosMock);
+            setCargando(false);
             return;
         }
         if (!cliente_id || !id_noti) return;
         let activo = true;
+        setCargando(true);
         obtenerTopMediosNoticia(TOKEN, cliente_id, id_noti, paisFiltro?.pais_id)
             .then((resultado) => {
                 if (activo && resultado) setMediosNota(resultado[0]?.medios || []);
             })
             .catch((error) => {
                 console.error('Error al hacer la solicitud:', error);
-            });
+            })
+            .finally(() => { if (activo) setCargando(false); });
         return () => { activo = false; };
     }, [TOKEN, id_noti, cliente_id, paisFiltro, mediosMock]);
 
@@ -76,7 +81,11 @@ const MediosMasRelevantesNotas = ({ id_noti, TOKEN, cliente_id, mediosMock, pais
                     <img src="/images/help-circle.png" alt="Descripción" className="info-icon no-print" title="Son los medios de mayor relevancia en los que difundimos tus notas. Las impresiones son la contabilización de cada vez que una persona abrió una pagina de estos medios donde se encontraba presente la difusión de tu contenido." />
                 </p>
             </div>
-            {listaTresMedios.map(renderMedio)}
+            {listaTresMedios.length > 0 ? listaTresMedios.map(renderMedio) : (
+                <EstadoVacio icono="bi-newspaper" titulo="Todavía no hay impresiones en medios" cargando={cargando}>
+                    Cuando la nota se difunda en otros medios, vas a ver acá en cuáles tuvo más impresiones.
+                </EstadoVacio>
+            )}
         </div>
     );
 };

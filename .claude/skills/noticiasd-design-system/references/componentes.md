@@ -163,6 +163,7 @@ const chips = [
 | `.nd-icon-btn(--danger|--primary)` | editar/borrar en filas |
 | `.nd-hover-elevate` | **toda** tarjeta / fila / acordeón de un listado: sombra al pasar el mouse (en un `::after`, no pisa la sombra ni el borde propios) |
 | `.nd-empty` + `__icon`, `__title` | "No hay resultados" |
+| `<EstadoVacio icono titulo cargando>` (`@/shared/components/EstadoVacio`) → `.nd-empty--compact` + `__badge`, `__text` | Sección o card sin datos ("Todavía no hay…"): ícono en círculo naranja suave, título y una línea de qué va a aparecer. Con `cargando` muestra un spinner. |
 | `.nd-loading-overlay` | loader a pantalla completa (reemplaza los `rgba(0,0,0,0.5)` sueltos) |
 | `.nd-avatar(--sm|--lg)` | fotos de perfil |
 

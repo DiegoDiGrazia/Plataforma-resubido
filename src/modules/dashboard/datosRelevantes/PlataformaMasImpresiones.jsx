@@ -1,4 +1,5 @@
 import React from 'react';
+import EstadoVacio from '@/shared/components/EstadoVacio';
 import "./InteraccionPorNota.css";
 import { useSelector } from 'react-redux';
 import { filtrarUltimosMeses } from '@/shared/components/charts/Barplot';
@@ -56,7 +57,7 @@ const CAMPOS_METRICAS = [
     "i_x_video_views",
 ];
 
-const PlataformaMasImpresiones = ({ resumenCliente= null, aplicarFiltroMeses = true}) => {
+const PlataformaMasImpresiones = ({ resumenCliente= null, aplicarFiltroMeses = true, loading = false}) => {
     const FiltroActual = useSelector((state) => state.dashboard.filtro);
 
     const sumarCampos = (data, campos) => {
@@ -158,7 +159,7 @@ const PlataformaMasImpresiones = ({ resumenCliente= null, aplicarFiltroMeses = t
     ];
 
     const plataformasConDatos = plataformasData.filter(p =>
-        p.impresiones != 0
+        Number(p.impresiones) > 0
     );
 
     console.log("Plataformas con datos:", plataformasConDatos);
@@ -170,6 +171,11 @@ const PlataformaMasImpresiones = ({ resumenCliente= null, aplicarFiltroMeses = t
                     <img src="/images/help-circle.png" alt="Descripción" className="info-icon no-print" title="Es el desglose de impresiones por plataforma en la que difundimos tus notas. Las impresiones son la contabilización de cada vez que una persona navego en estas plataformas estando presente la difusión de tu contenido."/>
                 </p>
             </div>
+            {plataformasConDatos.length === 0 && (
+                <EstadoVacio icono="bi-diagram-3" titulo="Todavía no hay impresiones por plataforma" cargando={loading}>
+                    Cuando difundamos tus notas, vas a ver acá el detalle de cada red: Facebook, Instagram, X, YouTube y más.
+                </EstadoVacio>
+            )}
             <div className="accordion">
                 {plataformasConDatos.map((plataforma, index) => (
                     <div className="accordion-item" key={index}>

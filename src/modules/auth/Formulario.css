@@ -85,6 +85,19 @@
         margin-top: var(--nd-space-2);
     }
 
+    .containerFormulario__legal {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: var(--nd-space-1) var(--nd-space-4);
+        margin-top: var(--nd-space-6);
+        font-size: var(--nd-font-size-xs);
+    }
+
+    .containerFormulario__legal a {
+        color: var(--nd-color-text-secondary);
+    }
+
     @media (max-width: 768px) {
         padding: var(--nd-space-5);
 

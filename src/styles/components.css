@@ -412,6 +412,27 @@
 }
 .nd-empty__icon { font-size: var(--nd-font-size-4xl); color: var(--nd-color-text-muted); }
 .nd-empty__title { font-size: var(--nd-font-size-md); font-weight: var(--nd-font-weight-semibold); color: var(--nd-color-text); }
+/* Variante para una sección/card (EstadoVacio.jsx): menos alto, ícono en círculo naranja suave */
+.nd-empty--compact { padding: var(--nd-space-8) var(--nd-space-4); }
+.nd-empty--compact .nd-empty__title { margin: 0; }
+.nd-empty__badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--nd-space-12);
+  height: var(--nd-space-12);
+  margin-bottom: var(--nd-space-1);
+  border-radius: var(--nd-radius-full);
+  background-color: var(--nd-color-primary-subtle);
+  color: var(--nd-color-primary);
+  font-size: var(--nd-font-size-xl);
+}
+.nd-empty__text {
+  max-width: 44ch;
+  margin: 0;
+  font-size: var(--nd-font-size-sm);
+  color: var(--nd-color-text-secondary);
+}
 
 /* ---------- Overlay de carga ---------- */
 .nd-loading-overlay {

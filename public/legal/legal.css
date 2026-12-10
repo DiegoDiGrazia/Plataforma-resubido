@@ -1,0 +1,198 @@
+/* ==========================================================================
+   Páginas públicas estáticas (plataforma.html, privacidad.html).
+   Son HTML sueltos de public/: no pasan por webpack/vite ni cargan React, así que
+   no ven src/styles. Este bloque :root es un ESPEJO de src/styles/tokens.css:
+   si cambia un token allá, actualizarlo acá. Fuera del :root, solo var(--nd-…).
+   ========================================================================== */
+
+@font-face {
+  font-family: 'Aeonik';
+  src: url('/New%20Aeonik%20Trials/AeonikTRIAL-Regular.otf') format('opentype');
+  font-weight: 400 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Aeonik';
+  src: url('/New%20Aeonik%20Trials/AeonikTRIAL-Bold.otf') format('opentype');
+  font-weight: 600 900;
+  font-display: swap;
+}
+
+:root {
+  --nd-color-primary: #EE4C01;
+  --nd-color-primary-hover: #D14301;
+  --nd-color-primary-text: #D14301;
+  --nd-color-primary-subtle: #FFF3ED;
+  --nd-color-secondary: #1D1A9B;
+  --nd-color-text: #0F0F0F;
+  --nd-color-text-secondary: #63636E;
+  --nd-color-bg-page: #F7F8F8;
+  --nd-color-bg-surface: #FFFFFF;
+  --nd-color-bg-muted: #F1F2F2;
+  --nd-color-border: #E4E5E8;
+  --nd-color-on-primary: #FFFFFF;
+
+  --nd-font-family: 'Aeonik', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  --nd-font-size-sm: 13px;
+  --nd-font-size-base: 14px;
+  --nd-font-size-md: 16px;
+  --nd-font-size-lg: 18px;
+  --nd-font-size-xl: 20px;
+  --nd-font-size-2xl: 24px;
+  --nd-font-size-4xl: 32px;
+  --nd-font-weight-regular: 400;
+  --nd-font-weight-semibold: 600;
+  --nd-font-weight-bold: 700;
+  --nd-line-height-normal: 1.5;
+  --nd-line-height-tight: 1.2;
+
+  --nd-space-1: 4px;
+  --nd-space-2: 8px;
+  --nd-space-3: 12px;
+  --nd-space-4: 16px;
+  --nd-space-5: 20px;
+  --nd-space-6: 24px;
+  --nd-space-8: 32px;
+  --nd-space-10: 40px;
+  --nd-space-12: 48px;
+
+  --nd-radius-md: 8px;
+  --nd-radius-lg: 12px;
+  --nd-radius-xl: 16px;
+  --nd-shadow-sm: 0 1px 3px rgba(15, 15, 15, 0.08);
+  --nd-border-width: 1px;
+  --legal-ancho-contenido: 880px;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: var(--nd-font-family);
+  font-size: var(--nd-font-size-md);
+  line-height: var(--nd-line-height-normal);
+  color: var(--nd-color-text);
+  background-color: var(--nd-color-bg-page);
+  overflow-wrap: break-word;
+}
+
+a { color: var(--nd-color-primary-text); }
+a:hover { color: var(--nd-color-primary-hover); }
+
+.nd-legal__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--nd-space-4);
+  padding: var(--nd-space-4) var(--nd-space-6);
+  background-color: var(--nd-color-bg-surface);
+  border-bottom: var(--nd-border-width) solid var(--nd-color-border);
+}
+
+.nd-legal__logo { display: block; height: var(--nd-space-8); width: auto; }
+
+.nd-legal__boton {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--nd-space-2) var(--nd-space-5);
+  font-size: var(--nd-font-size-base);
+  font-weight: var(--nd-font-weight-semibold);
+  color: var(--nd-color-on-primary);
+  text-decoration: none;
+  background-color: var(--nd-color-primary);
+  border-radius: var(--nd-radius-md);
+}
+.nd-legal__boton:hover { color: var(--nd-color-on-primary); background-color: var(--nd-color-primary-hover); }
+
+.nd-legal__main {
+  max-width: var(--legal-ancho-contenido);
+  margin: 0 auto;
+  padding: var(--nd-space-10) var(--nd-space-6) var(--nd-space-12);
+}
+
+.nd-legal__card {
+  padding: var(--nd-space-10);
+  background-color: var(--nd-color-bg-surface);
+  border-radius: var(--nd-radius-xl);
+  box-shadow: var(--nd-shadow-sm);
+}
+
+h1 {
+  margin: 0 0 var(--nd-space-3);
+  font-size: var(--nd-font-size-4xl);
+  font-weight: var(--nd-font-weight-bold);
+  line-height: var(--nd-line-height-tight);
+}
+
+h2 {
+  margin: var(--nd-space-10) 0 var(--nd-space-3);
+  font-size: var(--nd-font-size-2xl);
+  font-weight: var(--nd-font-weight-bold);
+  line-height: var(--nd-line-height-tight);
+}
+
+h3 {
+  margin: var(--nd-space-6) 0 var(--nd-space-2);
+  font-size: var(--nd-font-size-lg);
+  font-weight: var(--nd-font-weight-semibold);
+}
+
+p, ul { margin: 0 0 var(--nd-space-4); }
+ul { padding-left: var(--nd-space-6); }
+li { margin-bottom: var(--nd-space-2); }
+
+.nd-legal__bajada {
+  font-size: var(--nd-font-size-lg);
+  color: var(--nd-color-text-secondary);
+}
+
+.nd-legal__meta {
+  font-size: var(--nd-font-size-sm);
+  color: var(--nd-color-text-secondary);
+}
+
+.nd-legal__destacado {
+  padding: var(--nd-space-5) var(--nd-space-6);
+  margin: var(--nd-space-6) 0;
+  background-color: var(--nd-color-primary-subtle);
+  border-radius: var(--nd-radius-lg);
+}
+.nd-legal__destacado p:last-child { margin-bottom: 0; }
+
+.nd-legal__grilla {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--nd-space-4);
+  margin: var(--nd-space-6) 0;
+}
+
+.nd-legal__item {
+  padding: var(--nd-space-5);
+  border: var(--nd-border-width) solid var(--nd-color-border);
+  border-radius: var(--nd-radius-lg);
+}
+.nd-legal__item h3 { margin-top: 0; }
+.nd-legal__item p { margin: 0; font-size: var(--nd-font-size-base); color: var(--nd-color-text-secondary); }
+
+.nd-legal__footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--nd-space-2) var(--nd-space-6);
+  padding: var(--nd-space-6);
+  font-size: var(--nd-font-size-sm);
+  color: var(--nd-color-text-secondary);
+}
+
+@media (max-width: 768px) {
+  .nd-legal__main { padding: var(--nd-space-6) var(--nd-space-4) var(--nd-space-10); }
+  .nd-legal__card { padding: var(--nd-space-6); }
+  .nd-legal__grilla { grid-template-columns: minmax(0, 1fr); }
+  h1 { font-size: var(--nd-font-size-2xl); }
+  h2 { font-size: var(--nd-font-size-xl); }
+}
+
+@media (max-width: 420px) {
+  .nd-legal__header { padding: var(--nd-space-3) var(--nd-space-4); }
+  .nd-legal__card { padding: var(--nd-space-5) var(--nd-space-4); }
+}

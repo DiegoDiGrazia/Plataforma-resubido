@@ -115,6 +115,11 @@ const Formulario = () => {
                     </Button>
                     <Button variant="link" className="containerFormulario__link" onClick={() => navigate('/cambiar-clave', { state: { email } })}>Cambiar mi contraseña</Button>
                 </form>
+                {/* Páginas públicas (public/): Google las pide para el login con Google */}
+                <nav className="containerFormulario__legal" aria-label="Información legal">
+                    <a href="/plataforma.html">Qué es la plataforma</a>
+                    <a href="/privacidad.html">Política de privacidad</a>
+                </nav>
             </div>
             {rutaDestino && (
                 <VideoBienvenida

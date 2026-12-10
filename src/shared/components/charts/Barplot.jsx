@@ -6,6 +6,7 @@ import "./Barplot.css";
 import { color, palette, seriesColors } from '@/styles/tokens';
 import { formatNumberMiles } from '@/modules/dashboard/Dashboard.jsx';
 import Barplot_Carga from './Barplot_mejorado_carga.jsx';
+import EstadoVacio from '@/shared/components/EstadoVacio';
 
 ///Recibe una fecha del tipo "2024-08" y te devuelve  "jun 24"
 export function formatDate(dateStr) {
@@ -198,15 +199,22 @@ const Barplot = ({ resumenCliente = null, loading = false, paisFiltro}) => {
         return (
             <Barplot_Carga />)
     }
+
+    const hayUsuarios = [totales.usuariosTotalesGoogle, totales.usuariosTotalesRRSS, totales.usuariosTotalesVideos]
+        .some((total) => Number(total) > 0);
     
     return (
         <div id='pantalla-barplot' className='nd-barplot'>
         <div ref={captureRef}>
             <div id='contenedor-barplot' className="cantidades">
-                {!totales.usuariosTotalesRRSS  && !totales.usuariosTotalesGoogle && (
-                    <h2 className='nd-barplot__vacio'>No se encontraron usuarios para la fecha seleccionada del pais: {paisFiltro?.nombre || 'Desconocido'}</h2>
+                {!hayUsuarios && (
+                    <div className='nd-barplot__vacio'>
+                        <EstadoVacio icono="bi-bar-chart-line" titulo="Todavía no hay usuarios en este período">
+                            Cuando tus notas sumen lectores{paisFiltro?.nombre ? ` en ${paisFiltro.nombre}` : ''}, vas a ver acá cuántos llegaron desde medios, redes sociales y videos. Probá con un rango de fechas más amplio.
+                        </EstadoVacio>
+                    </div>
                 )}
-                {totales.usuariosTotalesRRSS > 0 && totales.usuariosTotalesGoogle > 0 && (
+                {hayUsuarios && (
                 <>
                     
                     <div className='barra_lateral'>
@@ -235,7 +243,7 @@ const Barplot = ({ resumenCliente = null, loading = false, paisFiltro}) => {
                 )}
                 </div>
              
-                {totales.usuariosTotalesRRSS > 0 && totales.usuariosTotalesGoogle > 0 && (
+                {hayUsuarios && (
                 <div className="nd-barplot__grafico">
                     <div className="barplot">
                         <div className="h-100">

@@ -58,8 +58,6 @@
 
     .nd-barplot__vacio {
         grid-column: 1 / -1;
-        margin: 0 var(--nd-space-5);
-        font-size: var(--nd-font-size-xl);
     }
 
     /* Puntitos de color de cada serie (mismos colores que el gráfico) */
