@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector, useStore } from 'react-redux';
 import { obtenerPaginas } from '@/api/paginasApi.js';
 import { useNavigate } from 'react-router-dom';
@@ -18,9 +18,13 @@ const MAX_TIMEOUT_MS = 2 ** 31 - 1;
  * Sesión de las pantallas con sidebar. No consulta al backend: el vencimiento sale del
  * expires_at del login (formulario.expiresAt).
  * - Al abrir la app con el token ya vencido → se limpia la sesión y va al login.
- * - Si vence con la app abierta → ReloginModal, para seguir donde estaba.
- * - Token invalidado antes de tiempo (cambio de clave, logout en otro lado) → lo detecta el
- *   primer 401 de services o "Token Invalido" del PHP, que también abren el modal.
+ * - Sesión muerta mientras el usuario está trabajando → ReloginModal, para seguir donde estaba.
+ * - Sesión muerta sin que el usuario haya hecho nada todavía (recién abrió la app, o volvió a
+ *   una pestaña que quedó abierta) → login, sin modal. "Haber hecho algo" = un click o una
+ *   tecla desde que la pestaña está a la vista; al ocultarla se vuelve a cero.
+ * - Token invalidado antes de tiempo (cambio de clave, logout en otro lado, el PHP que lo
+ *   rechaza) → lo detecta el primer 401 de services o "Token Invalido" del PHP, y se aplica
+ *   la misma regla (login o modal).
  * - Pestañas sincronizadas por el BroadcastChannel 'sesion_plataforma'.
  */
 export const useSessionManager = () => {
@@ -31,6 +35,22 @@ export const useSessionManager = () => {
 
   const tokenActual = useSelector((state) => state.formulario.token);
   const expiresAt = useSelector((state) => state.formulario.expiresAt);
+
+  const estaTrabajandoRef = useRef(false);
+  useEffect(() => {
+    const marcarTrabajando = () => { estaTrabajandoRef.current = true; };
+    const alCambiarVisibilidad = () => {
+      if (document.visibilityState === 'hidden') estaTrabajandoRef.current = false;
+    };
+    window.addEventListener('pointerdown', marcarTrabajando, true);
+    window.addEventListener('keydown', marcarTrabajando, true);
+    document.addEventListener('visibilitychange', alCambiarVisibilidad);
+    return () => {
+      window.removeEventListener('pointerdown', marcarTrabajando, true);
+      window.removeEventListener('keydown', marcarTrabajando, true);
+      document.removeEventListener('visibilitychange', alCambiarVisibilidad);
+    };
+  }, []);
 
   // Al abrir la app (o recargar) con la sesión vencida: directo al login
   const [vencidaAlEntrar] = useState(() => sesionVencida(store.getState().formulario));
@@ -46,10 +66,21 @@ export const useSessionManager = () => {
     let temporizador = null;
     const channel = new BroadcastChannel('sesion_plataforma');
 
+    // Trabajando → modal (no pierde lo que estaba haciendo). Si no → directo al login.
+    const resolverSesionMuerta = () => {
+      if (estaTrabajandoRef.current) {
+        setMostrarModal(true);
+        return;
+      }
+      setMostrarModal(false);
+      limpiarSesionLocal(dispatch);
+      navigate('/', { replace: true });
+    };
+
     const marcarSesionExpirada = () => {
       if (!isMounted) return;
-      setMostrarModal(true);
       channel.postMessage({ type: 'SESION_EXPIRADA' });
+      resolverSesionMuerta();
     };
 
     // Temporizador hasta el vencimiento. Si la compu estuvo suspendida el timer se atrasa:
@@ -71,7 +102,7 @@ export const useSessionManager = () => {
 
     channel.onmessage = (event) => {
       if (event.data.type === 'SESION_EXPIRADA') {
-        setMostrarModal(true);
+        resolverSesionMuerta();
       } else if (event.data.type === 'SESION_RESTAURADA') {
         setMostrarModal(false);
         dispatch(updateToken(event.data.token));
