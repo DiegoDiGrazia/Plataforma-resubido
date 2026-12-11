@@ -21,8 +21,7 @@ const Formulario = () => {
     const [segundosBloqueo, setSegundosBloqueo] = useCuentaRegresiva();
     const [rutaDestino, setRutaDestino] = useState(null)
     const store = useStore();
-    // Con la sesión vigente (según expires_at, sin llamar al backend), /login lleva al inicio.
-    // Se mira una sola vez al entrar: después del login es el video de bienvenida el que navega.
+    
     const [sesionAlEntrar] = useState(() => {
         const formulario = store.getState().formulario;
         return { ...formulario, vencida: sesionVencida(formulario) };
@@ -141,6 +140,11 @@ const Formulario = () => {
                         <BotonGoogle onCredential={handleLoginGoogle} mostrarOneTap={!rutaDestino} />
                     </>
                 )}
+                {/* Páginas públicas (public/): Google las pide para el login con Google */}
+                <nav className="containerFormulario__legal" aria-label="Información legal">
+                    <a href="/plataforma.html">Qué es la plataforma</a>
+                    <a href="/privacidad.html">Política de privacidad</a>
+                </nav>
             </div>
             {rutaDestino && (
                 <VideoBienvenida

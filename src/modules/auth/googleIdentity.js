@@ -1,11 +1,13 @@
 // Login con Google (Google Identity Services, script oficial, sin dependencias).
-// El Client ID es público: es el mismo valor que GOOGLE_CLIENT_ID del backend (services).
-// Si no coinciden, POST /auth/google rechaza todas las credenciales con 401.
-// TODO: reemplazar por el Client ID real de Google Cloud Console cuando esté.
-export const GOOGLE_CLIENT_ID = 'PENDIENTE.apps.googleusercontent.com';
+// El script de Google necesita el Client ID en el navegador para dibujar el botón y el One Tap
+// (google.accounts.id.initialize). Es público: viaja en el HTML de la página igual.
+// Se configura en .env (GOOGLE_CLIENT_ID, ver .env.example) y webpack lo inyecta al hacer el
+// build. Tiene que ser el mismo valor que GOOGLE_CLIENT_ID del backend (services): si no
+// coinciden, POST /auth/google rechaza todas las credenciales con 401.
+export const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || '';
 
-// Mientras el Client ID sea el de ejemplo no se muestra nada de Google en el login.
-export const googleHabilitado = !GOOGLE_CLIENT_ID.startsWith('PENDIENTE');
+// Sin Client ID configurado no se muestra nada de Google en el login.
+export const googleHabilitado = Boolean(GOOGLE_CLIENT_ID);
 
 const URL_SCRIPT = 'https://accounts.google.com/gsi/client';
 let cargaScript = null;

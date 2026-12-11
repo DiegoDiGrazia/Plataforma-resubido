@@ -2,6 +2,30 @@ const path = require('path');
 const HtmlWebpackPlugin = require('html-webpack-plugin');
 const { CleanWebpackPlugin } = require('clean-webpack-plugin');
 const TerserPlugin = require('terser-webpack-plugin');
+const webpack = require('webpack');
+const fs = require('fs');
+
+// Variables de build desde .env (no se versiona; ver .env.example). Una variable de entorno
+// del sistema con el mismo nombre le gana al archivo. Solo se exponen al bundle las de
+// VARIABLES_PUBLICAS: todo lo que entra al bundle lo puede leer cualquiera en el navegador.
+const VARIABLES_PUBLICAS = ['GOOGLE_CLIENT_ID'];
+
+const leerEnv = () => {
+  const archivo = path.resolve(__dirname, '.env');
+  if (!fs.existsSync(archivo)) return {};
+  return Object.fromEntries(
+    fs.readFileSync(archivo, 'utf8')
+      .split(/\r?\n/)
+      .map((linea) => linea.trim())
+      .filter((linea) => linea && !linea.startsWith('#') && linea.includes('='))
+      .map((linea) => {
+        const i = linea.indexOf('=');
+        return [linea.slice(0, i).trim(), linea.slice(i + 1).trim().replace(/^(['"])(.*)\1$/, '$2')];
+      })
+  );
+};
+
+const env = { ...leerEnv(), ...process.env };
 
 module.exports = {
   entry: './src/main.jsx', // Archivo de entrada principal
@@ -43,6 +67,9 @@ module.exports = {
     },
   },
   plugins: [
+    new webpack.DefinePlugin(Object.fromEntries(
+      VARIABLES_PUBLICAS.map((nombre) => [`process.env.${nombre}`, JSON.stringify(env[nombre] || '')])
+    )),
     new CleanWebpackPlugin(), // Limpia la carpeta dist en cada build
     new HtmlWebpackPlugin({
       template: './index.html', // Archivo base HTML

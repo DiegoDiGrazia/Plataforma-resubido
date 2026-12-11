@@ -1,4 +1,5 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
+import EstadoVacio from '@/shared/components/EstadoVacio';
 import "./InteraccionPorNota.css";
 import { useSelector, useDispatch } from 'react-redux';
 import { obtenerTopMedios } from '@/api/dashboardApi';
@@ -41,9 +42,11 @@ const MediosMasRelevantes = ({datosLocales, paisFiltro}) => {
     const FiltroActual = useSelector((state) => state.dashboard.filtro);
     const ultimaFechaCargadaBarplot = useSelector((state) => state.barplot.ultimaFechaCargadaBarplot);
     const CANTIDAD_MEDIOS_A_MOSTRAR = 5
+    const [cargando, setCargando] = useState(true);
     console.log("datos adentro de medios", datosLocales)
 
     useEffect(() => {
+        setCargando(true);
         obtenerTopMedios(token, cliente_id, {
             periodos: periodos_api,
             pais_id: paisFiltro?.pais_id
@@ -55,7 +58,8 @@ const MediosMasRelevantes = ({datosLocales, paisFiltro}) => {
         })
         .catch((error) => {
             console.error('Error al hacer la solicitud:', error);
-        });
+        })
+        .finally(() => setCargando(false));
     }, [cliente_id, ultimaFechaCargadaBarplot, paisFiltro]);
 
     const meses = filtrarUltimosMeses(useSelector(state => state.interaccionesPorNota.mediosMayorInteraccion || []), FiltroActual, 'periodo');
@@ -86,6 +90,8 @@ const MediosMasRelevantes = ({datosLocales, paisFiltro}) => {
         </div>
     );
 
+    const mediosAMostrar = (datosLocales ? datosLocales.tresMedios : listaTresMedios) || [];
+
     return (
         <div className="container-fluid">
             <div className='row titulo_relevantes'>
@@ -93,10 +99,15 @@ const MediosMasRelevantes = ({datosLocales, paisFiltro}) => {
                     <img src="/images/help-circle.png" alt="Descripción" className="info-icon no-print" title="Son los medios de mayor relevancia en los que difundimos tus notas. Las impresiones son la contabilización de cada vez que una persona abrió una pagina de estos medios donde se encontraba presente la difusión de tu contenido." />
                 </p>
             </div>
-            {datosLocales
-                ? datosLocales.tresMedios?.map(renderMedio)
-                : listaTresMedios.map(renderMedio)
-            }
+            {mediosAMostrar.length > 0 ? mediosAMostrar.map(renderMedio) : (
+                <EstadoVacio
+                    icono="bi-newspaper"
+                    titulo="Todavía no hay impresiones en medios"
+                    cargando={cargando && !datosLocales}
+                >
+                    Acá vas a ver los medios donde tu contenido tuvo más impresiones.
+                </EstadoVacio>
+            )}
         </div>
     );
 };

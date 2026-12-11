@@ -1,4 +1,5 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
+import EstadoVacio from '@/shared/components/EstadoVacio';
 import "./InteraccionPorNota.css"
 import { useSelector, useDispatch } from 'react-redux';
 import { filtrarUltimosMeses } from '@/shared/components/charts/Barplot';
@@ -25,6 +26,7 @@ function seleccionarUrlImagenDeUnaNota(url) {
 
 
 const InteraccionPorNota = ({datosLocales, paisFiltro}) => {
+    const [cargando, setCargando] = useState(true);
     const dispatch = useDispatch();
     const periodos_api = useSelector(state => state.dashboard.periodos_api);
     const cliente_id = useSelector(state => state.formulario.id_cliente);
@@ -38,6 +40,7 @@ const InteraccionPorNota = ({datosLocales, paisFiltro}) => {
         let [anio, mes] = periodos[periodos.length - 1].split("-");
         let ultimo_dia = new Date(anio, mes, 0).getDate(); // mes siguiente (implícito) y día 0 => último día del mes anterior
         let fecha_fin_creacion = `${anio}-${mes}-${ultimo_dia.toString().padStart(2, '0')}`;
+        setCargando(true);
         obtenerTopNotas(token, cliente_id, {
             fecha_inicio_creacion,
             fecha_fin_creacion,
@@ -49,7 +52,8 @@ const InteraccionPorNota = ({datosLocales, paisFiltro}) => {
                 dispatch(setNotasMayorInteraccion(notas));
             }
         })
-        .catch(error => console.error('Error al hacer la solicitud:', error));
+        .catch(error => console.error('Error al hacer la solicitud:', error))
+        .finally(() => setCargando(false));
     }, [cliente_id, ultimaFechaCargadaBarplot, paisFiltro]);
 
 
@@ -92,6 +96,15 @@ const InteraccionPorNota = ({datosLocales, paisFiltro}) => {
                     <img src="/images/help-circle.png" alt="Descripción" className="info-icon no-print" title="Son las notas que despertaron mayores interacciones como comentarios, reacciones y clics y compartidos." />  
                 </p>
             </div>
+            {listaTresNotas.length === 0 && (
+                <EstadoVacio
+                    icono="bi-chat-heart"
+                    titulo="Todavía no hay notas con interacciones"
+                    cargando={cargando && !notasLocales}
+                >
+                    Acá vas a ver las 3 notas del período con más comentarios, reacciones, clics y compartidos.
+                </EstadoVacio>
+            )}
             {listaTresNotas.map((nota, index) => (
                 <div className='datosRelevantes__fila' key={index}>
                     <div>

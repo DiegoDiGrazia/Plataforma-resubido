@@ -12,6 +12,8 @@ import IconosDistribucionConMonto, { PLATAFORMAS } from './IconosDistribucionCon
 import { Accordion } from 'react-bootstrap';
 import { idClienteDe, mismoId, clientePorId } from '@/shared/utils/clientes';
 import { parsearFechaUTC } from '@/shared/utils/distribucionGeneracion';
+import { ToastContainer } from 'react-toastify';
+import { toastExito, toastError } from '@/shared/utils/toastify/toastify.jsx';
 
 // El diccionario de distribución se indexa por id de cliente. Si una nota no se pudo
 // asociar a ningún cliente (nombre desconocido), queda agrupada aparte por su nombre.
@@ -96,6 +98,15 @@ const obtenerColorDeEstadoDistribucion = (campoAChequear, datosDelCiente) => {
   }
   const tieneAlgunNull = datosDelCiente.notas.some(n => n[campoAChequear] == null);
   return tieneAlgunNull ? 'text-danger' : 'text-success';
+}
+
+// Rojo si alguna nota no se distribuyó en ninguna plataforma; verde si todos los íconos están en verde
+const obtenerColorDelNombreCliente = (datosDelCliente) => {
+  if (datosDelCliente.notas.some(notaSinNingunaDistribucion)) return 'text-danger';
+  const todasEnVerde = PLATAFORMAS.every(
+    (plataforma) => obtenerColorDeEstadoDistribucion(plataforma.campoPrimerDato, datosDelCliente) === 'text-success'
+  );
+  return todasEnVerde ? 'text-success' : 'text-primary';
 }
 
 const notaSinNingunaDistribucion = (nota) =>
@@ -317,6 +328,21 @@ const DistribucionAdmin = () => {
     window.open(`https://www.noticiasd.com/nota/${termId}`, '_blank');
   };
 
+  const copiarUrlNota = async (nota) => {
+    const termId = await obtenerTermId(nota);
+    if (termId == null) {
+      toastError('No se pudo obtener el id de la nota.');
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(`https://www.noticiasd.com/nota/${termId}`);
+      toastExito('URL de la nota copiada');
+    } catch (err) {
+      console.error('Error al copiar la URL: ', err);
+      toastError('No se pudo copiar la URL');
+    }
+  };
+
   const mostrarContrato = (nota) => {
     const contrato = contratos.find(c => c.id_contrato === nota.id_contrato) || null;
     setContratoSeleccionado(contrato);
@@ -483,14 +509,6 @@ useEffect(() => {
 
 }, [TOKEN, fechaDesde, fechaHasta, clientes]);
 
-  const irANotasDelCliente = (data, fechaDesde, fechaHasta) => {
-    const [añoHasta, mesHasta] = fechaHasta.split("-");
-    const ultimoDiaHasta = obtenerUltimoDiaMes(añoHasta, mesHasta);
-    // El nombre va en la URL solo para el título; la pantalla filtra por id_cliente
-    const query = data.id_cliente != null ? `?id_cliente=${data.id_cliente}` : '';
-    window.open(`/notas-cliente/${encodeURIComponent(data.nombre)}/${fechaDesde}-01/${fechaHasta}-${ultimoDiaHasta}${query}`, "_blank");
-  };
-
 // Si el cliente logueado es una FRANQUICIA, solo puede ver sus notas y las de sus cuentas creadas
 const clienteLogueado = useMemo(() => (
   clientes.find((c) => c.id === idClienteLogueado)
@@ -549,6 +567,7 @@ useEffect(() => {
 
   return (
     <div className="content flex-grow-1 crearNotaGlobal distribucion">
+      <ToastContainer />
       <div className='row miPerfilContainer soporteContainer'>
         <div className='col p-0'>
           <h3 id="saludo" className='headerTusNotas ml-0'>
@@ -615,9 +634,7 @@ useEffect(() => {
                     <Accordion.Header>
                       <div className="distribucion__resumen">
                         <div className="distribucion__cliente">
-                          <button onClick={() => irANotasDelCliente(data, fechaDesde, fechaHasta)} className="btn btn-link p-0 m-0 text-start">
-                            <strong className={'nd-text-lg ' + (data.notas.some(notaSinNingunaDistribucion) ? 'text-danger' : 'text-primary')}>{data.nombre}</strong>
-                          </button>
+                          <strong className={'nd-text-lg ' + obtenerColorDelNombreCliente(data)}>{data.nombre}</strong>
                           
                           <div>
                             <span><strong>Distribuibles: </strong>{data.plan ? data.plan.notas_x_mes : 0}</span>
@@ -659,6 +676,9 @@ useEffect(() => {
                                 </div>
                                 <div className="row p-1">
                                   <button className="btn btn-outline-primary w-100" onClick={() => abrirNota(nota)}>Abrir nota</button>
+                                </div>
+                                <div className="row p-1">
+                                  <button className="btn btn-outline-secondary w-100" onClick={() => copiarUrlNota(nota)}>Copiar URL</button>
                                 </div>
                                 <div className="row p-1">
                                   <button className="btn btn-outline-secondary w-100" onClick={() => mostrarContrato(nota)}>Mostrar contrato</button>
