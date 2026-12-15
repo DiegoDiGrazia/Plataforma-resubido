@@ -1,8 +1,8 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { useSelector } from 'react-redux';
 import axios from 'axios';
 import ModalMensaje from '@/shared/components/modales/ModalMensaje';
-import { obtenerContratos, obtenerPlanesMarketing, obtenerComisionistas } from '@/api/apisUsuarios'; 
+import { obtenerContratos, obtenerComisionistas, obtenerUsuarios } from '@/api/apisUsuarios';
 import { obtenerClientes } from '@/api/apis';
 import './AbmContratos.css';
 import SelectorConBuscador from '@/shared/components/form/SelectorConBuscador';
@@ -15,6 +15,19 @@ import ModalArchivosContrato from './ModalArchivosContrato';
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import { descargarExcel } from '@/shared/utils/creacionCSV';
+import { obtenerPresupuestosPorCliente, obtenerPresupuestosPorUser, cambiarEstadoPresupuesto, obtenerGastos } from '@/api/presupuestosApi';
+import { formatearFecha } from '@/shared/utils/funcionesVarias';
+import { toastExito, toastError } from '@/shared/utils/toastify/toastify.jsx';
+import {
+  camposContratoDesdePresupuesto,
+  opcionPresupuesto,
+  estaAprobado,
+  estaConfirmado,
+  precioVentaPresupuesto,
+  presupuestadoPorCanal,
+  ESTADO_APROBADO,
+  ESTADO_CONFIRMADO,
+} from './presupuestoContrato';
 
 const Modalidades = [
   {'id': "1", 'nombre': "Facturación mensual", 'unica_factura': "NO", 'bonificado': "NO", 'abierto': "NO"},
@@ -132,6 +145,7 @@ const contratoVacio = {
   donde: "",
   comentarios: "",
   id_plan: "",
+  id_presupuesto: "",
   ignore: '1',
   margenTercero: "0",
 };
@@ -140,7 +154,6 @@ const contratoVacio = {
 
 const AbmContratos
  = () => {
-    const [planes, setPlanes] = useState([]);
     const [clientes, setClientes] = useState([]);
     const [contratos, setContratos] = useState([]);
     const [showModal, setShowModal] = useState(false);
@@ -150,7 +163,6 @@ const AbmContratos
     const [contratoSeleccionado, setContratoSeleccionado] = useState(null);
     const [formData, setFormData] = useState({});
     const itemsPerPage = 10;  
-    const desdeMarketing = new Date().toISOString().split('T')[0];
     const TOKEN = useSelector((state) => state.formulario.token);
     const idClienteLogueado = useSelector((state) => state.formulario.usuario.id_cliente);
     const [fechaDesde, setFechaDesde] = useState(primerMesDelAnio());
@@ -159,12 +171,19 @@ const AbmContratos
     const [ModalidadSeleccionada, setModalidadSeleccionada] = useState(null);
     const [EmisorSeleccionado, setEmisorSeleccionado] = useState(null);
     const [comisionistas, setComisionistas] = useState([]);
+    const [usuarios, setUsuarios] = useState([]); // opciones de vendedor (id_vendedor = usuarios.id)
     const [comisionistasSeleccionados, setComisionistasSeleccionados] = useState([]);
     const [vendedorSeleccionado, setVendedorSeleccionado] = useState(null);
     const id_usuario = useSelector((state) => state.formulario.usuario.id);
     const [contratoComentarios, setContratoComentarios] = useState(null);
     const [contratoArchivos, setContratoArchivos] = useState(null);
     const [loading, setLoading] = useState(true);
+    const [presupuestosCliente, setPresupuestosCliente] = useState([]);
+    // Solapas: contratos creados / contratos a aprobar (presupuestos confirmados sin contrato)
+    const [solapa, setSolapa] = useState('creados');
+    const [presupuestosAAprobar, setPresupuestosAAprobar] = useState([]);
+    const [cargandoAAprobar, setCargandoAAprobar] = useState(true);
+    const [cargandoPresupuestos, setCargandoPresupuestos] = useState(false);
 
     const permisoAlta = useSelector((state) => state.formulario.paginasDelUsuario?.some(permiso => permiso.nombre === "Contratos: Alta") || false);
     const permisoEdicion = useSelector((state) => state.formulario.paginasDelUsuario?.some(permiso => permiso.nombre === "Contratos: Edicion") || false);
@@ -172,7 +191,41 @@ const AbmContratos
     useEffect(() => {
   console.log('contrato seleccionado:', formData);
 }, [formData, contratoSeleccionado]);
-    const eliminarContrato = (id) => {
+    // Asignar un presupuesto (confirmado) a un contrato lo aprueba; quitarlo lo vuelve a
+    // confirmado, salvo que ya tenga gastos cargados.
+    const sincronizarEstadoPresupuestos = async (anterior, nuevo) => {
+      const idAnterior = Number(anterior) > 0 ? String(anterior) : '';
+      const idNuevo = Number(nuevo) > 0 ? String(nuevo) : '';
+      if (idAnterior === idNuevo) return;
+
+      const actualizarLocal = (id, estado) => setPresupuestosCliente((prev) => prev.map((p) => (
+        String(p.presupuesto_id) === id ? opcionPresupuesto({ ...p, estado }) : p
+      )));
+
+      if (idNuevo) {
+        try {
+          await cambiarEstadoPresupuesto(TOKEN, idNuevo, ESTADO_APROBADO);
+          actualizarLocal(idNuevo, ESTADO_APROBADO);
+          toastExito(`Presupuesto #${idNuevo} aprobado`);
+        } catch {
+          toastError(`No se pudo aprobar el presupuesto #${idNuevo}`);
+        }
+      }
+
+      if (idAnterior) {
+        try {
+          const gastos = await obtenerGastos(TOKEN, { presupuesto_id: idAnterior });
+          if (Array.isArray(gastos) && gastos.length > 0) return;
+          await cambiarEstadoPresupuesto(TOKEN, idAnterior, ESTADO_CONFIRMADO);
+          actualizarLocal(idAnterior, ESTADO_CONFIRMADO);
+          toastExito(`Presupuesto #${idAnterior} volvió a Confirmado`);
+        } catch {
+          toastError(`No se pudo devolver a Confirmado el presupuesto #${idAnterior}`);
+        }
+      }
+    };
+
+    const eliminarContrato = (id, idPresupuesto) => {
       setMensajeModalExito('Eliminando el contrato...');
       setShowModal(true); // mostrar modal
       axios
@@ -194,6 +247,8 @@ const AbmContratos
             }
             setMensajeModalExito('El contrato se elimino correctamente');
             setShowModal(true); // mostrar modal
+            sincronizarEstadoPresupuestos(idPresupuesto, '').then(cargarPresupuestosAAprobar);
+            cargarDatos();
           })
         .catch((err) => {
           console.log("Error al eliminar contrato:", err);
@@ -219,19 +274,6 @@ const AbmContratos
         return nuevo;
       });
     };
-    const SeleccionarPlan = (plan) => {
-      setFormData({ ...formData, id_plan: plan.id,
-        alcance_x_nota: Number(plan.alcance_x_nota) || 0,
-        notas_x_mes: Number(plan.notas_x_mes) || 0,
-        con_meta: Number(plan.con_meta) || 0,
-        con_dv360: Number(plan.con_dv360) || 0,
-        con_search: Number(plan.con_search) || 0,
-        con_youtube: Number(plan.con_youtube) || 0,
-
-      });
-
-    }
-
     const eliminarComisionista = (id) => {
     setComisionistasSeleccionados(prev => {
     const nuevos = prev.filter(c => c.id !== id);
@@ -260,21 +302,20 @@ const AbmContratos
   }));
 }; 
 
-  useEffect(() => {
-  const cargarDatos = async () => {
+  const cargarDatos = useCallback(async () => {
     setLoading(true);
 
     try {
       const [
         clientesData,
-        planesData,
         contratosData,
-        comisionistasData
+        comisionistasData,
+        usuariosData
       ] = await Promise.all([
         obtenerClientes(TOKEN),
-        obtenerPlanesMarketing(TOKEN, desdeMarketing, desdeMarketing),
         obtenerContratos(TOKEN),
-        obtenerComisionistas(TOKEN)
+        obtenerComisionistas(TOKEN),
+        obtenerUsuarios(TOKEN).catch(() => null)
       ]);
 
       const listaClientes = Array.isArray(clientesData) ? clientesData : [];
@@ -299,19 +340,68 @@ const AbmContratos
       }
 
       setClientes(clientesVisibles);
-      setPlanes(planesData);
       setContratos(contratosVisibles);
       setComisionistas(comisionistasData);
+      if (!Array.isArray(usuariosData) || usuariosData.length === 0) {
+        toastError('No se pudo cargar la lista de usuarios para elegir el vendedor');
+      }
+      setUsuarios(Array.isArray(usuariosData) ? usuariosData : []);
 
     } catch (error) {
       console.log("Error cargando datos:", error);
     } finally {
       setLoading(false);
     }
-  };
-
-    cargarDatos();
   }, [TOKEN, idClienteLogueado]);
+
+  // Presupuestos confirmados (el cliente dio el OK) que todavía no tienen contrato.
+  const cargarPresupuestosAAprobar = useCallback(async () => {
+    setCargandoAAprobar(true);
+    try {
+      const todos = await obtenerPresupuestosPorUser(TOKEN, null);
+      setPresupuestosAAprobar((Array.isArray(todos) ? todos : []).filter(estaConfirmado));
+    } catch {
+      toastError('No se pudieron cargar los contratos a aprobar');
+    } finally {
+      setCargandoAAprobar(false);
+    }
+  }, [TOKEN]);
+
+  useEffect(() => {
+    cargarDatos();
+    cargarPresupuestosAAprobar();
+  }, [cargarDatos, cargarPresupuestosAAprobar]);
+
+  // Presupuestos (de la calculadora) del cliente del contrato, para asociarle uno.
+  useEffect(() => {
+    if (!formData.id_cliente) {
+      setPresupuestosCliente([]);
+      return;
+    }
+    let cancelado = false;
+    setCargandoPresupuestos(true);
+    obtenerPresupuestosPorCliente(TOKEN, formData.id_cliente)
+      .then((lista) => { if (!cancelado) setPresupuestosCliente(lista.map(opcionPresupuesto)); })
+      .catch(() => {
+        if (cancelado) return;
+        setPresupuestosCliente([]);
+        toastError('No se pudieron cargar los presupuestos del cliente');
+      })
+      .finally(() => { if (!cancelado) setCargandoPresupuestos(false); });
+    return () => { cancelado = true; };
+  }, [TOKEN, formData.id_cliente]);
+
+  // Se pueden elegir los presupuestos confirmados (el cliente dio el OK) y el que ya tiene
+  // este contrato. Los en revisión todavía no; los aprobados pertenecen a otro contrato.
+  const presupuestosElegibles = presupuestosCliente.filter((p) => (
+    estaConfirmado(p)
+    || String(p.presupuesto_id) === String(formData.id_presupuesto)
+    || (formData.id != '0' && String(p.presupuesto_id) === String(contratoSeleccionado?.id_presupuesto))
+  ));
+
+  const presupuestoSeleccionado = presupuestosCliente.find(
+    (p) => String(p.presupuesto_id) === String(formData.id_presupuesto)
+  ) || null;
 
   // Si el cliente logueado es una FRANQUICIA, sus contratos siempre son consigo misma
   const clienteLogueado = useMemo(() => (
@@ -407,6 +497,50 @@ const AbmContratos
     };
   };
 
+  // Los presupuestos a aprobar visibles: los de clientes que este usuario puede ver (franquicias).
+  const aAprobarVisibles = useMemo(() => presupuestosAAprobar
+    .filter((p) => clientes.some((c) => String(c.id) === String(p.cliente_id)))
+    .sort((a, b) => Number(b.presupuesto_id) - Number(a.presupuesto_id)),
+  [presupuestosAAprobar, clientes]);
+
+  const nombreCliente = (idCliente) =>
+    clientes.find((c) => String(c.id) === String(idCliente))?.name || `Cuenta #${idCliente}`;
+
+  // El vendedor es un usuario (tabla usuarios); id_vendedor guarda usuario.id.
+  const opcionesVendedor = useMemo(() => usuarios.map((u) => ({
+    ...u,
+    nombre: [u.nombre || u.name || `Usuario #${u.id}`, u.email ? `(${u.email})` : ''].filter(Boolean).join(' '),
+  })), [usuarios]);
+
+  const usuarioPorId = (id) =>
+    (Number(id) > 0 ? opcionesVendedor.find((u) => String(u.id) === String(id)) || null : null);
+
+  // El vendedor de un presupuesto es quien lo creó: presupuesto.usuario_id = usuarios.id
+  const vendedorDelPresupuesto = (presupuesto) => usuarioPorId(presupuesto?.usuario_id);
+
+  // Datos del presupuesto para el contrato + vendedor (solo si el contrato todavía no tiene uno).
+  const aplicarPresupuesto = (presupuesto) => {
+    const vendedor = vendedorDelPresupuesto(presupuesto);
+    setFormData((prev) => ({
+      ...prev,
+      ...camposContratoDesdePresupuesto(presupuesto),
+      ...(!prev.id_vendedor && vendedor ? { id_vendedor: vendedor.id } : {}),
+    }));
+    if (vendedor) setVendedorSeleccionado((actual) => actual || vendedor);
+  };
+
+  // Abre el modal de alta con todo lo que ya viene de la propuesta (presupuesto confirmado)
+  // y los datos de facturación del último contrato del cliente.
+  const crearContratoDesdePresupuesto = (presupuesto) => {
+    handleEditClick({
+      ...contratoVacio,
+      id_cliente: Number(presupuesto.cliente_id),
+      ...datosFacturacionDelCliente(presupuesto.cliente_id, '0'),
+      ...camposContratoDesdePresupuesto(presupuesto),
+      id_vendedor: vendedorDelPresupuesto(presupuesto)?.id || '',
+    });
+  };
+
   const handleEditClick = (contrato) => {
     const comisionista1 = contrato.com1
       ? comisionistas.find(c => comisionistaCoincideConTexto(c, contrato.com1))
@@ -424,9 +558,7 @@ const AbmContratos
       [comisionista1, comisionista2, comisionista3].filter(Boolean) /// solo los que existan
     );
 
-    setVendedorSeleccionado(
-      comisionistas.find(c => String(c.id) === String(contrato.id_vendedor)) || null
-    );
+    setVendedorSeleccionado(usuarioPorId(contrato.id_vendedor));
     setModalidadSeleccionada(obtenerModalidadDelContrato(contrato));
     const clienteDelContrato = esFranquicia
       ? clienteLogueado
@@ -492,6 +624,14 @@ const bonificadoDelMesDelVendedor = useMemo(() => {
   }, 0);
 }, [contratos, formData.id_vendedor]);
 
+// Vigencia obligatoria: inicio y fin cargados (fechas reales) y el fin no antes del inicio.
+const esFechaValida = (fecha) => /^\d{4}-\d{2}-\d{2}/.test(String(fecha || '')) && !String(fecha).startsWith('0000');
+const errorVigencia = !esFechaValida(formData.fecha_inicio) || !esFechaValida(formData.fecha_fin)
+  ? 'La vigencia es obligatoria: cargá la fecha de inicio y la de fin.'
+  : formData.fecha_fin < formData.fecha_inicio
+    ? 'La fecha de fin no puede ser anterior a la de inicio.'
+    : '';
+
 const handleSave = () => {
   setShowModal(true); // mostrar modal
   setMensajeModalExito('Aguarde un momento... estamos guardando los cambios'); // mensaje de guardado
@@ -521,6 +661,11 @@ const handleSave = () => {
     .then((res) => {
       setMensajeModalExito(res.data.message || 'Los cambios se realizaron correctamente');
       setShowModal(true);
+      // Un contrato nuevo (o duplicado) no tenía presupuesto antes de guardarse.
+      const presupuestoAnterior = formData.id == '0' ? '' : contratoSeleccionado?.id_presupuesto;
+      sincronizarEstadoPresupuestos(presupuestoAnterior, formData.id_presupuesto).then(cargarPresupuestosAAprobar);
+      // Recarga el listado: aparece el contrato nuevo y se actualiza el presupuesto de los editados.
+      cargarDatos();
     })
     .catch((err) => {
       console.log("Error al guardar cambios:", err);
@@ -538,6 +683,91 @@ const handleSave = () => {
           </h3>
         </div>
       </div>
+      <div className='row miPerfilContainer soporteContainer p-0 mb-3'>
+        <div className="nd-tabs contratosPage__solapas" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={solapa === 'creados'}
+            className={`nd-tabs__item ${solapa === 'creados' ? 'nd-tabs__item--active' : ''}`}
+            onClick={() => setSolapa('creados')}
+          >
+            Contratos creados
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={solapa === 'aAprobar'}
+            className={`nd-tabs__item ${solapa === 'aAprobar' ? 'nd-tabs__item--active' : ''}`}
+            onClick={() => setSolapa('aAprobar')}
+          >
+            Contratos a aprobar
+            {!cargandoAAprobar && (
+              <span className={`nd-badge ${aAprobarVisibles.length > 0 ? 'nd-badge--primary' : 'nd-badge--info'} ms-2`}>
+                {aAprobarVisibles.length}
+              </span>
+            )}
+          </button>
+        </div>
+      </div>
+
+      {solapa === 'aAprobar' ? (
+        <div className='row miPerfilContainer soporteContainer p-0'>
+          <div>
+            <p className="contratosPage__ayuda">
+              Propuestas que el cliente ya confirmó y todavía no tienen contrato. Al crear el contrato,
+              el presupuesto pasa a Aprobado.
+            </p>
+            {cargandoAAprobar ? (
+              <div className="d-flex justify-content-center align-items-center contratosPage__cargando">
+                <div className="spinner-border text-primary" role="status">
+                  <span className="visually-hidden">Cargando...</span>
+                </div>
+              </div>
+            ) : aAprobarVisibles.length === 0 ? (
+              <div className="contratoCard text-center text-muted">No hay contratos a aprobar.</div>
+            ) : (
+              <ul className="listaContratos">
+                {aAprobarVisibles.map((p) => {
+                  const costoMarketing = Object.values(presupuestadoPorCanal(p)).reduce((a, b) => a + b, 0);
+                  return (
+                    <li key={p.presupuesto_id} className="contratoCard nd-hover-elevate">
+                      <div className='contratoFila'>
+                        <div>
+                          <div className="contratoCliente">{nombreCliente(p.cliente_id)}</div>
+                          <div className="contratoMeta">Presupuesto #{p.presupuesto_id} · {p.descripcion || 'Sin nombre'}</div>
+                          <div className="contratoMeta">Creado {formatearFecha(p.created_at)}</div>
+                          <span className="nd-badge nd-badge--info">Confirmado</span>
+                        </div>
+                        <div>
+                          <div className="contratoLabel">Monto total</div>
+                          <div className="contratoDato">${formatearARS(precioVentaPresupuesto(p))}</div>
+                          <div className="contratoLabel">Costo de marketing</div>
+                          <div className="contratoDato">${formatearARS(costoMarketing)}</div>
+                        </div>
+                        <div>
+                          <div className="contratoLabel">Notas</div>
+                          <div className="contratoDato">{p.notas || '-'}</div>
+                          <div className="contratoLabel">Rentabilidad · fee agencia</div>
+                          <div className="contratoDato">{p.rentabilidad || 0}% · {p.fee_agencia || 0}%</div>
+                        </div>
+                        <div className="accionesContrato">
+                          {permisoAlta && (
+                            <button className="btn btn-primary btn-sm" onClick={() => crearContratoDesdePresupuesto(p)}>
+                              <i className="bi bi-file-earmark-plus" aria-hidden="true" />Crear contrato
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
+        </div>
+      ) : (
+      <>
       {/* Búsqueda */}
       <div className='row miPerfilContainer soporteContainer contratosPage__barra p-0 mb-3'>
         <div className='col'>
@@ -629,6 +859,9 @@ const handleSave = () => {
                       <div className="contratoMeta">ID: {item.id} · CUIT: {item.cuit}</div>
                       <div className="contratoMeta">{item.empresa}</div>
                       <div className="contratoMeta">{obtenerModalidadDelContrato(item).nombre}</div>
+                      <div className="contratoMeta">
+                        {Number(item.id_presupuesto) > 0 ? `Presupuesto #${item.id_presupuesto}` : 'Sin presupuesto'}
+                      </div>
                       <div className={`badgeEstado ${claseBadgeEstado(item.estado)}`}>{item.estado || 'Sin estado'}</div>
                     </div>
                     <div>
@@ -666,7 +899,8 @@ const handleSave = () => {
                               handleEditClick(item);
                               setFormData(prev => ({
                                 ...prev,
-                                id: "0"
+                                id: "0",
+                                id_presupuesto: ""
                               }));
                             }}
                           >
@@ -701,6 +935,9 @@ const handleSave = () => {
           </div>
         </div>
       </div>
+
+      </>
+      )}
 
       {/* Modal */}
       <div className="modal fade" id="editModal" tabIndex="-1" aria-hidden="true">
@@ -743,6 +980,7 @@ const handleSave = () => {
                       setFormData(prev => ({
                         ...prev,
                         id_cliente: cliente.id,
+                        id_presupuesto: '',
                         ...datosFacturacionDelCliente(cliente.id, prev.id)
                       }));
                     }}
@@ -750,7 +988,8 @@ const handleSave = () => {
                       setClienteSeleccionado('');
                       setFormData(prev => ({
                         ...prev,
-                        id_cliente: ''
+                        id_cliente: '',
+                        id_presupuesto: ''
                       }));
                     }}
                     />
@@ -774,7 +1013,7 @@ const handleSave = () => {
                   {/* Vendedor (obligatorio) */}
                   <SelectorConBuscador
                     title="Vendedor *"
-                    options={comisionistas}
+                    options={opcionesVendedor}
                     selectedOption={vendedorSeleccionado}
                     onSelect={(option) => {
                       setVendedorSeleccionado(option);
@@ -802,6 +1041,9 @@ const handleSave = () => {
                     onChangeDesde={(v) => setFormData((f) => ({ ...f, fecha_inicio: v }))}
                     onChangeHasta={(v) => setFormData((f) => ({ ...f, fecha_fin: v }))}
                   />
+                  {errorVigencia && (
+                    <div className="text-danger mb-3 nd-text-sm">{errorVigencia}</div>
+                  )}
                   <SelectorConBuscador 
                     title="Emisor"
                     options={Emisor}
@@ -858,6 +1100,34 @@ const handleSave = () => {
                       }
                     />
                   </div>
+
+                  <div className="seccionTitulo">Presupuesto</div>
+                  {!formData.id_cliente ? (
+                    <div className="contratosPage__ayuda mb-3">Elegí un cliente para ver sus presupuestos.</div>
+                  ) : cargandoPresupuestos ? (
+                    <div className="contratosPage__ayuda mb-3">Cargando presupuestos…</div>
+                  ) : presupuestosElegibles.length === 0 ? (
+                    <div className="contratosPage__ayuda mb-3">
+                      El cliente no tiene presupuestos confirmados. En Comercial › Presupuestos, confirmá
+                      el que el cliente aprobó.
+                    </div>
+                  ) : (
+                    <>
+                      <SelectorConBuscador
+                        title="Presupuesto"
+                        options={presupuestosElegibles}
+                        selectedOption={presupuestoSeleccionado}
+                        onSelect={aplicarPresupuesto}
+                        onClear={() => setFormData((prev) => ({ ...prev, id_presupuesto: '' }))}
+                      />
+                      {presupuestoSeleccionado && (
+                        <div className="contratosPage__ayuda mb-3">
+                          Monto, márgenes y costos de marketing precargados desde el presupuesto.
+                          {!estaAprobado(presupuestoSeleccionado) && ' Al guardar el contrato, el presupuesto pasa a Aprobado.'}
+                        </div>
+                      )}
+                    </>
+                  )}
 
                   <div className="seccionTitulo">Modalidad y montos</div>
                   <SelectorConBuscador
@@ -1092,41 +1362,17 @@ const handleSave = () => {
                 />
                 )}
                 {formData.orden_compra && (typeof formData.orden_compra === "string") &&  formData.orden_compra.includes('http') && (
-                <span>Ultima orden: <a href={formData.orden_compra} target="_blank" rel="noopener noreferrer">{formData.orden_compra}</a></span>
+                <div className="contratosPage__ordenCargada mb-3">
+                  <i className="bi bi-file-earmark-check" aria-hidden="true" />
+                  <span>
+                    Orden de compra cargada:{' '}
+                    <a href={formData.orden_compra} target="_blank" rel="noopener noreferrer">
+                      {formData.orden_compra.split('/').pop()}
+                    </a>
+                    <span className="contratosPage__ayuda"> · subí otro archivo solo si querés reemplazarla</span>
+                  </span>
+                </div>
                 )}
-                <div className="seccionTitulo">Plan y alcance</div>
-                <SelectorConBuscador title={'Plan'} options={planes}
-                  selectedOption={planes.find(p => p.id === formData.id_plan) || ''}
-                  onSelect={(plan) => SeleccionarPlan(plan)}
-                  onClear={() => setFormData({ ...formData, id_plan: ''})} 
-                  >
-                </SelectorConBuscador>
-                  {/* notas por mes */}
-                  <div className="mb-3">
-                    <label className="form-label">Notas por mes</label>
-                    <input
-                      type="number"
-                      className="form-control"
-                      value={formData.notas_x_mes || ""}
-                      onChange={(e) =>
-                        setFormData({ ...formData, notas_x_mes: e.target.value })
-                      }
-                    />
-                  </div>
-
-                {/* alcance por nota */}
-                  <div className="mb-3">
-                    <label className="form-label">alcance_x_nota</label>
-                    <input
-                      type="number"
-                      className="form-control"
-                      value={formData.alcance_x_nota || "0"}
-                      onChange={(e) =>
-                        setFormData({ ...formData, alcance_x_nota: e.target.value })
-                      }
-                    />
-                  </div>
-                  
                   <div className="seccionTitulo">Costos marketing</div>
                   <InputNumerico
                     title="Meta"
@@ -1190,7 +1436,7 @@ const handleSave = () => {
                 type="button"
                 className="btn btn-secondary"
                 data-bs-dismiss="modal"
-                onClick={() => eliminarContrato(formData.id)}
+                onClick={() => eliminarContrato(formData.id, contratoSeleccionado?.id_presupuesto)}
                 disabled={formData.id == '0'}
 
               >
@@ -1200,7 +1446,7 @@ const handleSave = () => {
                 type="button"
                 className="btn btn-primary"
                 onClick={() => handleSave()}
-                disabled={!formData.razon_social || !formData.id_vendedor}
+                disabled={!formData.razon_social || !formData.id_vendedor || Boolean(errorVigencia)}
               >
                 Guardar
               </button>

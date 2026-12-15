@@ -1,6 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useSelector } from 'react-redux';
-import { obtenerPresupuestosPorUser, eliminarPresupuesto } from '@/api/presupuestosApi'; 
+import { useNavigate } from 'react-router-dom';
+import { Button, Form, Modal } from 'react-bootstrap';
+import { obtenerPresupuestosPorUser, eliminarPresupuesto, cambiarEstadoPresupuesto, subirArchivoPresupuesto } from '@/api/presupuestosApi';
+import FileInput from '@/shared/components/form/FileInput';
 import { obtenerGeo } from '@/api/geosApi';
 import { obtenerClientes } from '@/api/apis'; 
 import { formatearFecha, formatearMoneda, formatearUsd } from '@/shared/utils/funcionesVarias';
@@ -10,14 +13,29 @@ import FiltrosMobile from '@/shared/components/form/FiltrosMobile';
 import useEsMobile from '@/shared/hooks/useEsMobile';
 import { ToastContainer } from 'react-toastify';
 import { toastExito, toastError } from '@/shared/utils/toastify/toastify.jsx';
+import {
+    claseBadgeEstado,
+    textoEstado,
+    estaEnRevision,
+    estaConfirmado,
+    ESTADO_CONFIRMADO,
+    ESTADO_EN_REVISION,
+    condicionesDePresupuesto,
+    ordenCompraDePresupuesto,
+} from '@/modules/comercial/presupuestoContrato';
 import './AbmPresupuestos.css';
 
 const AbmPresupuestos = ({ onEditar }) => {
+    const navigate = useNavigate();
     const [presupuestos, setPresupuestos] = useState([]);
     const [paises, setPaises] = useState([]);
     const [clientesList, setClientesList] = useState([]);
     const [cargando, setCargando] = useState(true);
     const [presupuestoAbierto, setPresupuestoAbierto] = useState(null); 
+    const [cambiandoEstadoId, setCambiandoEstadoId] = useState(null);
+    // Modal de Confirmar: condiciones del contrato + orden de compra
+    const [aConfirmar, setAConfirmar] = useState(null);
+    const [confirmando, setConfirmando] = useState(false);
 
     const [busqueda, setBusqueda] = useState("");
     const [fechaDesde, setFechaDesde] = useState("");
@@ -69,6 +87,64 @@ const AbmPresupuestos = ({ onEditar }) => {
             setEliminando(false);
         }
     }
+
+    // En revisión ⇄ Confirmado (el cliente dio el OK). Aprobado lo pone el contrato.
+    const cambiarEstado = async (presupuesto, estado) => {
+        setCambiandoEstadoId(presupuesto.presupuesto_id);
+        try {
+            await cambiarEstadoPresupuesto(TOKEN, presupuesto.presupuesto_id, estado);
+            setPresupuestos(prev => prev.map(p => (
+                p.presupuesto_id === presupuesto.presupuesto_id ? { ...p, estado } : p
+            )));
+            toastExito(estado === ESTADO_CONFIRMADO
+                ? `Presupuesto #${presupuesto.presupuesto_id} confirmado`
+                : `Presupuesto #${presupuesto.presupuesto_id} volvió a revisión`);
+        } catch {
+            toastError("No se pudo cambiar el estado del presupuesto");
+        } finally {
+            setCambiandoEstadoId(null);
+        }
+    };
+
+    const abrirConfirmar = (presupuesto) => setAConfirmar({
+        presupuesto,
+        ...condicionesDePresupuesto(presupuesto),
+        archivo: null,
+    });
+
+    // Confirmar = el cliente dio el OK. Se guardan las condiciones que después precargan el
+    // contrato y, si hay, se sube la orden de compra (su URL vuelve en presupuesto.orden_compra).
+    const confirmarPresupuesto = async () => {
+        const { presupuesto, archivo, requiere_pago_sellos, lleva_certificacion, aprueba_sin_orden } = aConfirmar;
+        setConfirmando(true);
+        try {
+            if (archivo && !aprueba_sin_orden) {
+                try {
+                    await subirArchivoPresupuesto(TOKEN, presupuesto.presupuesto_id, archivo);
+                } catch {
+                    toastError("No se pudo subir la orden de compra. El presupuesto no se confirmó.");
+                    return;
+                }
+            }
+            await cambiarEstadoPresupuesto(TOKEN, presupuesto.presupuesto_id, ESTADO_CONFIRMADO, {
+                requiere_pago_sellos, lleva_certificacion, aprueba_sin_orden,
+            });
+            toastExito(`Presupuesto #${presupuesto.presupuesto_id} confirmado`);
+            setAConfirmar(null);
+            // Recarga para traer el estado y la URL de la orden de compra
+            const actualizados = await obtenerPresupuestosPorUser(TOKEN, null).catch(() => null);
+            if (actualizados) setPresupuestos(actualizados);
+            else setPresupuestos(prev => prev.map(p => (
+                p.presupuesto_id === presupuesto.presupuesto_id
+                    ? { ...p, estado: ESTADO_CONFIRMADO, requiere_pago_sellos, lleva_certificacion, aprueba_sin_orden }
+                    : p
+            )));
+        } catch {
+            toastError("No se pudo confirmar el presupuesto");
+        } finally {
+            setConfirmando(false);
+        }
+    };
 
   const toggleAccordion = (id) => {
     setPresupuestoAbierto(prev => (prev === id ? null : id));
@@ -289,6 +365,7 @@ const AbmPresupuestos = ({ onEditar }) => {
                                         {p.descripcion}
                                     </h5>
                                 </div>
+                                <span className={`${claseBadgeEstado(p)} mb-2`}>{textoEstado(p)}</span>
                                 <div className="text-muted small mb-1">
                                     <i className="bi bi-person me-1"></i> {obtenerNombreCliente(p.cliente_id)}
                                 </div>
@@ -329,11 +406,36 @@ const AbmPresupuestos = ({ onEditar }) => {
 
                             <div className="col-12 col-xl-2 d-flex flex-column justify-content-xl-center gap-2 mb-4">
                                 <button 
-                                    className="col-12 btn btn-orange btn-sm fw-bold w-100 w-xl-auto"
+                                    className="col-12 btn btn-primary btn-sm fw-bold w-100 w-xl-auto"
                                     onClick={() => onEditar(p)}
                                 >
                                     <i className="bi bi-pencil-square me-1"></i> Editar Presupuesto
                                 </button>
+                                <button
+                                    className="col-12 btn btn-outline-secondary btn-sm fw-bold w-100 w-xl-auto"
+                                    onClick={() => navigate(`/comercial/gastos?cliente=${p.cliente_id}&presupuesto=${p.presupuesto_id}`)}
+                                >
+                                    <i className="bi bi-receipt me-1"></i> Ver gastos
+                                </button>
+                                {estaEnRevision(p) && (
+                                    <button
+                                        className="col-12 btn btn-outline-primary btn-sm fw-bold w-100 w-xl-auto"
+                                        title="El cliente dio el OK: queda listo para asignarlo a un contrato"
+                                        disabled={cambiandoEstadoId === p.presupuesto_id}
+                                        onClick={() => abrirConfirmar(p)}
+                                    >
+                                        <i className="bi bi-check2-circle me-1"></i> Confirmar
+                                    </button>
+                                )}
+                                {estaConfirmado(p) && (
+                                    <button
+                                        className="col-12 btn btn-outline-secondary btn-sm fw-bold w-100 w-xl-auto"
+                                        disabled={cambiandoEstadoId === p.presupuesto_id}
+                                        onClick={() => cambiarEstado(p, ESTADO_EN_REVISION)}
+                                    >
+                                        <i className="bi bi-arrow-counterclockwise me-1"></i> Volver a revisión
+                                    </button>
+                                )}
                                 <button 
                                     className="col-12 btn btn-danger btn-sm fw-bold w-100 w-xl-auto"
                                     title="Eliminar presupuesto"
@@ -618,6 +720,65 @@ const AbmPresupuestos = ({ onEditar }) => {
           </div>
         </div>
       )}
+
+      {/* Confirmar: condiciones que precargan el contrato */}
+      <Modal show={Boolean(aConfirmar)} onHide={() => !confirmando && setAConfirmar(null)} centered>
+        <Modal.Header closeButton={!confirmando}>
+          <Modal.Title>Confirmar presupuesto #{aConfirmar?.presupuesto.presupuesto_id}</Modal.Title>
+        </Modal.Header>
+        {aConfirmar && (
+          <Modal.Body>
+            <p className="nd-text-secondary">
+              El cliente dio el OK. Estas condiciones se precargan en el contrato que se cree con este presupuesto.
+            </p>
+            <Form.Check
+              id="confirmar-sellos"
+              className="mb-2"
+              label="Requiere pago de sellos"
+              checked={aConfirmar.requiere_pago_sellos}
+              onChange={(e) => setAConfirmar((c) => ({ ...c, requiere_pago_sellos: e.target.checked }))}
+            />
+            <Form.Check
+              id="confirmar-certificacion"
+              className="mb-2"
+              label="Lleva certificación"
+              checked={aConfirmar.lleva_certificacion}
+              onChange={(e) => setAConfirmar((c) => ({ ...c, lleva_certificacion: e.target.checked }))}
+            />
+            <Form.Check
+              id="confirmar-sin-orden"
+              className="mb-2"
+              label="El contrato se aprueba sin orden"
+              checked={aConfirmar.aprueba_sin_orden}
+              onChange={(e) => setAConfirmar((c) => ({ ...c, aprueba_sin_orden: e.target.checked }))}
+            />
+            {!aConfirmar.aprueba_sin_orden && (
+              <>
+                <FileInput
+                  title="Orden de compra"
+                  accept="*"
+                  multiple={false}
+                  onChange={(archivo) => setAConfirmar((c) => ({ ...c, archivo }))}
+                  onClear={() => setAConfirmar((c) => ({ ...c, archivo: null }))}
+                />
+                {ordenCompraDePresupuesto(aConfirmar.presupuesto) && (
+                  <p className="nd-text-sm mb-0">
+                    Orden cargada:{' '}
+                    <a href={ordenCompraDePresupuesto(aConfirmar.presupuesto)} target="_blank" rel="noopener noreferrer">ver archivo</a>
+                    {aConfirmar.archivo && ' (se reemplaza por la nueva)'}
+                  </p>
+                )}
+              </>
+            )}
+          </Modal.Body>
+        )}
+        <Modal.Footer>
+          <Button variant="secondary" disabled={confirmando} onClick={() => setAConfirmar(null)}>Cancelar</Button>
+          <Button variant="primary" disabled={confirmando} onClick={confirmarPresupuesto}>
+            {confirmando ? 'Confirmando…' : 'Confirmar'}
+          </Button>
+        </Modal.Footer>
+      </Modal>
 
       <ToastContainer position="top-right" autoClose={3000} hideProgressBar={false} />
 

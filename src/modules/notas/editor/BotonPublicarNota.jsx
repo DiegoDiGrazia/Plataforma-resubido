@@ -3,7 +3,8 @@ import { Button, Modal } from 'react-bootstrap';
 import { useSelector } from 'react-redux';
 import useUbicacionNota from './useUbicacionNota';
 import { clickearEnPublicarNota } from '@/shared/utils/publicarNotaHelper';
-import { editarDistribucionGeneracion } from '@/api/apis';
+import { actualizarDistribucionGeneracion } from '@/api/apis';
+import { toastExito, toastError } from '@/shared/utils/toastify/toastify.jsx';
 import { armarPayloadDistribucion } from '@/shared/utils/distribucionGeneracion';
 import { useNavigate } from 'react-router-dom';
 import { useContext } from 'react';
@@ -159,7 +160,7 @@ const BotonPublicarNota = ({ status, isLoading, setIsLoading }) => {
                 setIdNotaPublicada(response.item);
 
                 if (status === "PUBLICADO" && distribucionFechaVencimiento && selectedOptionDistribucion == 1) {
-                    editarDistribucionGeneracion(TOKEN, response.item, {
+                    actualizarDistribucionGeneracion(TOKEN, response.item, {
                         ...armarPayloadDistribucion({
                             fecha_vencimiento: distribucionFechaVencimiento,
                             comentarios: distribucionComentarios,
@@ -176,9 +177,12 @@ const BotonPublicarNota = ({ status, isLoading, setIsLoading }) => {
                             hora_diferida: distribucionHoraDiferida,
                         }),
                         cliente,
-                    }).catch((error) => {
-                        console.error("Error al guardar los datos de distribución:", error);
-                    });
+                    })
+                        .then(() => toastExito("La nota se envió a distribución"))
+                        .catch((error) => {
+                            console.error("Error al guardar los datos de distribución:", error);
+                            toastError("La nota se publicó, pero no se pudo enviar a distribución. Reintentá desde el listado o avisá a soporte.");
+                        });
                 }
 
                 setShowModal(true); // Muestra el modal de éxito

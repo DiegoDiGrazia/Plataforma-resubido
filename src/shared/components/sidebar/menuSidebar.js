@@ -30,6 +30,7 @@ export const useMenuSidebar = () => {
 
   const hijosComercial = visibles([
     { id: 'presupuestos', texto: 'Presupuestos', url: '/comercial/abm-presupuestos', rutas: ['/comercial/abm-presupuestos'], visible: true },
+    { id: 'gastos', texto: 'Gastos', url: '/comercial/gastos', rutas: ['/comercial/gastos'], visible: true },
     { id: 'planes', texto: 'Planes', url: '/comercial/abm-planes', rutas: ['/comercial/abm-planes'], visible: tiene('Planes: Listado') },
     { id: 'comisionistas', texto: 'Comisionistas', url: '/comercial/abm-comisionistas', rutas: ['/comercial/abm-comisionistas'], visible: tiene('Comisionistas: Listado') },
     { id: 'contratos', texto: 'Contratos', url: '/comercial/abm-contratos', rutas: ['/comercial/abm-contratos'], visible: tiene('Contratos: Listado') },

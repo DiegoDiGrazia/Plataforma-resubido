@@ -71,6 +71,19 @@ export const editarDistribucionGeneracion = (token, generacion_id, data) =>
 
 
 
+// Igual que editarDistribucionGeneracion, pero rechaza si el back responde con error
+// (para poder avisarle al usuario). Los usos viejos siguen con la versión que no rechaza.
+export const actualizarDistribucionGeneracion = async (token, generacion_id, data) => {
+  const res = await fetch(`${BASE_URL}/distribucion-generaciones/by-generacion/${generacion_id}`, {
+    method: "PATCH",
+    headers: jsonHeaders(token),
+    body: JSON.stringify(data),
+  });
+  const respuesta = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(respuesta?.detail || "Error al guardar la distribución");
+  return respuesta;
+};
+
 export const eliminarDistribucionGeneracion = (token, id) =>
   fetch(`${BASE_URL}/distribucion-generaciones/${id}`, {
     method: "DELETE",

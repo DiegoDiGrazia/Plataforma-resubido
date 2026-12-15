@@ -18,6 +18,8 @@ import { setComentario } from '@/store/crearNotaSlice';
 import { setSelectedOptionDistribucion } from '@/store/crearNotaSlice';
 import { rutaEditor } from './navegacionEditor';
 import DropdownFiltro from '@/shared/components/form/DropdownFiltro';
+import { ToastContainer } from 'react-toastify';
+import 'react-toastify/dist/ReactToastify.css';
 import SelectorFecha from '@/shared/components/form/SelectorFecha';
 import useEsMobile from '@/shared/hooks/useEsMobile';
 import { setDistribucionFechaVencimiento } from '@/store/distribucionNotaSlice';
@@ -318,6 +320,7 @@ const PublicarNota = () => {
                     </div>
                     </div>
         </div>
+        <ToastContainer position="top-right" autoClose={5000} />
         </>
     );
 };

@@ -391,6 +391,31 @@
   width: 90px;
 }
 
+.contratosPage .contratosPage__solapas {
+  width: 100%;
+  flex-wrap: wrap;
+  gap: var(--nd-space-2) var(--nd-space-6);
+}
+
+.contratosPage .contratosPage__ordenCargada {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--nd-space-2);
+  padding: var(--nd-space-2) var(--nd-space-3);
+  background: var(--nd-color-success-subtle);
+  border-radius: var(--nd-radius-md);
+  overflow-wrap: anywhere;
+
+  > .bi {
+    color: var(--nd-color-success);
+  }
+}
+
+.contratosPage .contratosPage__ayuda {
+  font-size: var(--nd-font-size-sm);
+  color: var(--nd-color-text-secondary);
+}
+
 .contratosPage .contratosPage__quitarComisionista {
   margin-top: var(--nd-space-2);
   padding: 0;

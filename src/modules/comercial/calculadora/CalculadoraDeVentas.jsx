@@ -15,6 +15,7 @@ import { crearPresupuesto, actualizarPresupuesto} from '@/api/presupuestosApi';
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import { toastExito, toastError } from '@/shared/utils/toastify/toastify.jsx';
+import { ESTADO_EN_REVISION } from '@/modules/comercial/presupuestoContrato';
 
 const CalculadoraDeVentas = ({ datosEdicion, onGuardadoExitoso }) => {
 
@@ -263,7 +264,8 @@ const CalculadoraDeVentas = ({ datosEdicion, onGuardadoExitoso }) => {
         await actualizarPresupuesto(TOKEN, datosEdicion.presupuesto_id, payload);
         toastExito("¡Presupuesto actualizado exitosamente!");
       } else {
-        await crearPresupuesto(TOKEN, payload);
+        // Todo presupuesto nuevo arranca en revisión (esperando el OK del cliente).
+        await crearPresupuesto(TOKEN, { ...payload, estado: ESTADO_EN_REVISION });
         toastExito("¡Presupuesto guardado exitosamente!");
       }
       
@@ -531,11 +533,18 @@ const CalculadoraDeVentas = ({ datosEdicion, onGuardadoExitoso }) => {
 
   return (
     <div>
-      <div className='row miPerfilContainer soporteContainer d-flex align-items-stretch mt-0 pt-0'>
-        <h3 id="saludo" className='headerTusNotas ml-0 p-0'>
-          <i className="bi bi-bag-fill" aria-hidden="true" />
-            {" Calculadora de ventas "}
-        </h3>
+      <div className='row miPerfilContainer soporteContainer mt-0 pt-0'>
+        <div className='d-flex flex-wrap justify-content-between align-items-center gap-2 p-0'>
+          <h3 id="saludo" className='headerTusNotas ml-0 p-0'>
+            <i className="bi bi-bag-fill" aria-hidden="true" />
+              {" Generador de presupuestos "}
+          </h3>
+          {/* Guarda el presupuesto principal; los alternativos tienen su botón en su tabla */}
+          <button className="btn btn-primary" onClick={() => handleAbrirModalGuardar('principal')}>
+            <i className="bi bi-folder-plus me-2" aria-hidden="true"></i>
+            {datosEdicion ? 'Actualizar presupuesto' : 'Generar presupuesto'}
+          </button>
+        </div>
       </div>
       
       {/* FILTROS */}
@@ -582,7 +591,6 @@ const CalculadoraDeVentas = ({ datosEdicion, onGuardadoExitoso }) => {
               rentabilidad={rentabilidad}
               feeAgencia={feeAgencia}
               onDataUpdate={handleUpdateDatos}
-              onGuardar={handleAbrirModalGuardar}
               datosEdicion={datosEdicion}
           />
 
@@ -600,6 +608,7 @@ const CalculadoraDeVentas = ({ datosEdicion, onGuardadoExitoso }) => {
                 feeAgencia={feeAgencia}
                 onDataUpdate={handleUpdateDatos}
                 onGuardar={handleAbrirModalGuardar}
+                textoGuardar={datosEdicion ? 'Actualizar presupuesto' : 'Generar presupuesto'}
              />
           ))}
 
@@ -633,7 +642,7 @@ const CalculadoraDeVentas = ({ datosEdicion, onGuardadoExitoso }) => {
             <div className="modal-content">
               <div className="modal-header">
                 <h5 className="modal-title fw-bold">
-                  {datosEdicion ? "Actualizar Presupuesto" : "Guardar Nuevo Presupuesto"}
+                  {datosEdicion ? "Actualizar presupuesto" : "Generar presupuesto"}
                 </h5>
                 <button type="button" className="btn-close" onClick={() => setShowGuardarModal(false)}></button>
               </div>
@@ -668,7 +677,7 @@ const CalculadoraDeVentas = ({ datosEdicion, onGuardadoExitoso }) => {
                 >
                   {guardandoPresupuesto 
                     ? (datosEdicion ? "Actualizando..." : "Guardando...") 
-                    : (datosEdicion ? "Actualizar" : "Guardar")}
+                    : (datosEdicion ? "Actualizar" : "Generar")}
                 </button>
               </div>
             </div>

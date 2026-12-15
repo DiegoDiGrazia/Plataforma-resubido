@@ -3,7 +3,7 @@ import React from "react";
 import useEsMobile from '@/shared/hooks/useEsMobile';
 
 /**
- * Tabla de la Calculadora de ventas: una fila por plataforma y una columna por dato.
+ * Tabla del Generador de presupuestos: una fila por plataforma y una columna por dato.
  * En mobile se dibuja transpuesta (plataformas arriba, datos como filas) para que
  * entre en el ancho sin scroll horizontal. Las celdas son las mismas en los dos modos.
  */

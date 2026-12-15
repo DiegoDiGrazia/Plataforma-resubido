@@ -11,6 +11,7 @@ const TablasPorPresupuesto = ({
     onEliminar, 
     onDataUpdate,
     onGuardar,
+    textoGuardar = 'Generar presupuesto',
     titulo,
     datosEdicion
 }) => {
@@ -213,18 +214,16 @@ const TablasPorPresupuesto = ({
 
     return (
         <div className={onEliminar ? "mt-5 pt-4 border-top" : ""}>
-            <div className="d-flex justify-content-between align-items-center mb-3">
-                <h2 className="fw-bold">{titulo || "Presupuesto"}</h2>
+            <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <h2 className="fw-bold mb-0">{titulo || "Presupuesto"}</h2>
                 <div className='d-flex gap-2'>
-                    <button 
-                        className="btn btn-primary btn-sm" 
-                        title='Guardar Presupuesto'
-                        onClick={() => onGuardar && onGuardar(id)}
-                    >
-                        <i className="bi bi-folder-plus"></i>
-                    </button>
+                    {onGuardar && (
+                        <button className="btn btn-primary" onClick={() => onGuardar(id)}>
+                            <i className="bi bi-folder-plus me-2" aria-hidden="true"></i>{textoGuardar}
+                        </button>
+                    )}
                     {onEliminar && (
-                        <button className="btn btn-danger btn-sm" title='Eliminar' onClick={() => onEliminar(id)}>
+                        <button className="btn btn-danger" title='Eliminar' aria-label="Eliminar" onClick={() => onEliminar(id)}>
                             <i className="bi bi-trash3"></i>
                         </button>
                     )}

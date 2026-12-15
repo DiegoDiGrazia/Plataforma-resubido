@@ -20,6 +20,7 @@ import Facturas from '@/modules/comercial/Facturas';
 import AbmSitiosRelevantes from '@/modules/administracion/AbmSitiosRelevantes';
 import MonitorEditorial from '@/modules/monitor/MonitorEditorial';
 import GestionPresupuestos from '@/modules/comercial/calculadora/GestionPresupuestos';
+import GastosPresupuesto from '@/modules/comercial/gastos/GastosPresupuesto';
 import GestionReportes from '@/modules/gestionReportes/GestionReportes';
 
 // 👇 Acá van tus componentes con lazy
@@ -81,6 +82,7 @@ function App() {
 
               {/* COMERCIAL */}
               <Route path="/comercial/abm-presupuestos" element={<GestionPresupuestos />} />
+              <Route path="/comercial/gastos" element={<GastosPresupuesto />} />
               <Route path="/comercial/abm-planes" element={<AbmPlanes />} />
               <Route path="/comercial/abm-comisionistas" element={<AbmComisionistas />} />
               <Route path="/comercial/abm-contratos" element={<AbmContratos />} />

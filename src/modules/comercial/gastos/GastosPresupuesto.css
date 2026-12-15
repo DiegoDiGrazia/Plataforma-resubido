@@ -1,0 +1,156 @@
+#pantalla-gastos {
+  padding: 0 var(--nd-page-padding) var(--nd-space-8);
+
+  .gastos__filtro {
+    min-width: 0;
+  }
+
+  .gastos__acciones {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--nd-space-3);
+  }
+
+  .gastos__estado {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--nd-space-2) var(--nd-space-3);
+    margin-top: var(--nd-space-5);
+  }
+
+  .gastos__stats {
+    margin: var(--nd-space-5) 0;
+  }
+
+  .gastos__canales {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: var(--nd-space-4);
+    margin-bottom: var(--nd-space-6);
+  }
+
+  .gastos__lista {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--nd-space-3);
+  }
+
+  .gastos__item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--nd-space-3) var(--nd-space-5);
+  }
+
+  .gastos__nota {
+    flex: 1 1 260px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .gastos__monto {
+    font-size: var(--nd-font-size-md);
+    font-weight: var(--nd-font-weight-semibold);
+    color: var(--nd-color-text);
+    min-width: 120px;
+    text-align: right;
+  }
+
+  .gastos__botones {
+    display: flex;
+    gap: var(--nd-space-1);
+  }
+}
+
+/* El modal se renderiza fuera de #pantalla-gastos (portal): tiene su propia raíz. */
+.nd-gastos-modal {
+  .nd-gastos-modal__resumen {
+    list-style: none;
+    padding: var(--nd-space-3);
+    margin: 0 0 var(--nd-space-4);
+    display: flex;
+    flex-direction: column;
+    gap: var(--nd-space-1);
+    background: var(--nd-color-bg-muted);
+    border-radius: var(--nd-radius-md);
+
+    li {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--nd-space-1) var(--nd-space-3);
+    }
+  }
+
+  .nd-gastos-modal__vencimiento {
+    flex-basis: 100%;
+  }
+
+  .nd-gastos-modal__nota-normal {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--nd-space-2);
+
+    > :first-child {
+      flex: 1 1 260px;
+      min-width: 0;
+    }
+  }
+
+  .nd-gastos-modal__plataformas {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 var(--nd-space-4);
+    display: flex;
+    flex-direction: column;
+    gap: var(--nd-space-2);
+  }
+
+  .nd-gastos-modal__plataforma {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--nd-space-2) var(--nd-space-4);
+    padding: var(--nd-space-2) var(--nd-space-3);
+    border: 1px solid var(--nd-color-border);
+    border-radius: var(--nd-radius-md);
+
+    .form-check {
+      flex: 0 0 120px;
+      margin: 0;
+    }
+  }
+
+  .nd-gastos-modal__disponible {
+    flex-basis: 100%;
+    font-size: var(--nd-font-size-sm);
+  }
+
+  .nd-gastos-modal__monto {
+    flex: 1 1 180px;
+    min-width: 0;
+
+    .nd-field-row {
+      margin: 0;
+    }
+  }
+}
+
+@media (max-width: 768px) {
+  #pantalla-gastos {
+    .gastos__nota {
+      flex-basis: 100%;
+    }
+
+    .gastos__monto {
+      min-width: 0;
+      margin-left: auto;
+    }
+  }
+}

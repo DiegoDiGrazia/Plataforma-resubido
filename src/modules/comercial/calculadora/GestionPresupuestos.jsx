@@ -26,7 +26,7 @@ const GestionPresupuestos = () => {
                   setPresupuestoAEditar(null); 
                 }}
               >
-                Calculadora
+                Generador de presupuestos
               </button>
             </li>
             <li className="nav-item ms-2">
