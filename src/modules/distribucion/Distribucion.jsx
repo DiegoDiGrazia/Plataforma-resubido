@@ -4,7 +4,6 @@ import SelectorFecha from '@/shared/components/form/SelectorFecha';
 import { useSelector } from 'react-redux';
 import ModalMensaje from '@/shared/components/modales/ModalMensaje';
 import {obtenerPlanesMarketing, obtenerVideosYoutube, obtenerContratos } from '@/api/apisUsuarios';
-import { obtenerPresupuestosPorUser } from '@/api/presupuestosApi';
 import { obtenerDistribucionPorFechaVencimiento, obtenerGeneracion, editarDistribucionGeneracion, eliminarDistribucionGeneracion, obtenerDistribucionGeneracion, obtenerClientes } from '@/api/apis';
 import { getTipoHistoria, getColorHistoria, getDesplazamientoHistoria, armarParamsColorCreativo } from '@/shared/utils/bannerData';
 import CopiarTexto from './CopiarTexto';
@@ -266,8 +265,6 @@ const DistribucionAdmin = () => {
     state.formulario.usuario.id == "300" || state.formulario.usuario.perfil == "1"
   );
   const [loading, setLoading] = useState(false); 
-  // Presupuestos: de ahí sale el costo de marketing por nota de cada plataforma
-  const [presupuestos, setPresupuestos] = useState([]);
   const [contratos, setContratos] = useState([]);
   const [comentarios, setComentarios] = useState({});
   const [termIdsPorGeneracion, setTermIdsPorGeneracion] = useState({});
@@ -441,9 +438,6 @@ const DistribucionAdmin = () => {
   };
 
   useEffect(() => {
-    obtenerPresupuestosPorUser(TOKEN)
-      .then((data) => setPresupuestos(Array.isArray(data) ? data : []))
-      .catch(() => setPresupuestos([]));
     obtenerContratos(TOKEN).then(setContratos);
     obtenerClientes(TOKEN).then(setClientes);
     const [añoHasta, mesHasta] = fechaHasta.split("-");
@@ -818,7 +812,7 @@ useEffect(() => {
                               </div>
 
                               {/* Columna 5 */}
-                              <IconosDistribucionConMonto nota={nota} token={TOKEN} contratos={contratos} presupuestos={presupuestos}/>
+                              <IconosDistribucionConMonto nota={nota} token={TOKEN}/>
                               </>
                               )}
                             </div>

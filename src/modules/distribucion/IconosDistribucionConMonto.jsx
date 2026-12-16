@@ -1,10 +1,8 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { editarDistribucionGeneracion } from '@/api/apis';
 import { obtenerGastos } from '@/api/presupuestosApi';
 import { useSelector } from 'react-redux';
 import { Modal, Button } from 'react-bootstrap';
-import { mismoId } from '@/shared/utils/clientes';
-import { CANALES, presupuestadoPorCanal, cantidadNotasPresupuesto, dividirEnPartes } from '@/shared/utils/presupuestoContrato';
 import { esGastoDePlan } from '@/shared/utils/gastosPlan';
 
 const obtenerColorDeEstadoDistribucionDeNota = (valor) => {
@@ -29,13 +27,11 @@ export const PLATAFORMAS = [
     { key: 'search', campoPrimerDato: 'primer_dato_en_search', campoMonto: 'monto_search', icono: 'bi-search', label: 'Search' },
 ];
 
-// Los montos son siempre costo de marketing:
-// 1. si la plataforma tiene gastos cargados (Comercial → Gastos), la suma de esos gastos;
-// 2. si no, el costo de marketing por nota del presupuesto del contrato de la nota
-//    (costo de marketing de la plataforma ÷ cantidad de notas del presupuesto);
-// 3. si el contrato no tiene presupuesto, el monto que ya traía (guardado o costos marketing del contrato).
-// contratos y presupuestos los pasa el padre (NotasCliente no los pasa: usa 1 y 3).
-const IconosDistribucionConMonto = ({ nota, token, contratos, presupuestos }) => {
+// Los montos son el costo de marketing de la nota:
+// 1. si la plataforma tiene gastos (cargados por comerciales o generados por un plan), la suma de esos gastos;
+// 2. si no, el monto que ya trae la nota (0 hasta que se carguen gastos; en contratos sin
+//    presupuesto, los costos de marketing del contrato).
+const IconosDistribucionConMonto = ({ nota, token }) => {
     const isUserEdit = useRef({});
     const Usuario = useSelector((state) => state.formulario.usuario);
     const puedeEditar = Usuario.nombre === 'Santiago Iván Rossi' || Usuario.perfil === '1';
@@ -59,30 +55,6 @@ const IconosDistribucionConMonto = ({ nota, token, contratos, presupuestos }) =>
 
     const permisoEdicionPresupuestos = useSelector((state) => state.formulario.paginasDelUsuario?.some(permiso => permiso.nombre === "Distribucion: Edicion presupuestos") || false);
     const permisoMarcarDistribucion = useSelector((state) => state.formulario.paginasDelUsuario?.some(permiso => permiso.nombre === "Distribucion: Marcar distribucion") || false);
-
-    // Costo de marketing por nota del presupuesto asociado al contrato de la nota
-    const costoMktPorNota = useMemo(() => {
-        if (!contratos || !presupuestos || nota.id_contrato == null) return null;
-        const contrato = contratos.find(c => mismoId(c.id_contrato, nota.id_contrato));
-        if (!contrato?.id_presupuesto) return null;
-        const presupuesto = presupuestos.find(p => mismoId(p.presupuesto_id, contrato.id_presupuesto));
-        if (!presupuesto) return null;
-        const totales = presupuestadoPorCanal(presupuesto);
-        const cantidad = cantidadNotasPresupuesto(presupuesto);
-        return PLATAFORMAS.reduce((acc, p) => {
-            const canal = CANALES.find(c => c.campoDistribucion === p.campoMonto);
-            acc[p.key] = String(dividirEnPartes(canal ? totales[canal.id] : 0, cantidad)[0] ?? 0);
-            return acc;
-        }, {});
-    }, [contratos, presupuestos, nota.id_contrato]);
-
-    useEffect(() => {
-        if (!costoMktPorNota) return;
-        setMontos(prev => PLATAFORMAS.reduce((acc, p) => ({
-            ...acc,
-            [p.key]: (conGastos[p.key] || isUserEdit.current[p.key]) ? prev[p.key] : costoMktPorNota[p.key],
-        }), {}));
-    }, [costoMktPorNota, conGastos]);
 
     useEffect(() => {
         if (!token || nota.esNotaDeVideo || nota.id_generacion == null) return;
