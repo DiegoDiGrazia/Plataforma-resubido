@@ -595,8 +595,46 @@ textarea.inputTituloNota {
     aspect-ratio: 16 / 9;
 }
 
+/* Fila del bloque Embebido: botonera + campo para pegar el link / código + "Insertar" */
+.notaBloque__embebidoFila {
+    display: flex;
+    align-items: center;
+    gap: var(--nd-space-2);
+    width: 100%;
+    min-width: 0;
+    margin-bottom: var(--nd-space-3);
+}
+
+.notaBloque__embebidoCarga {
+    display: flex;
+    flex: 1 1 auto;
+    gap: var(--nd-space-2);
+    min-width: 0;
+}
+
+.notaBloque__embebidoCarga > .form-control {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.notaBloque__embebidoCarga > .btn {
+    flex-shrink: 0;
+}
+
 .notaBloque__embebido {
     width: 100%;
+    min-height: 600px;
+    container-type: inline-size;
+}
+
+/* Iframes de YouTube / Facebook: el alto lo fija min-height (el height:100% de
+   .centradoContenido iframe no tiene referencia); 16:9 del ancho por defecto */
+.notaBloque__embebido iframe {
+    min-height: calc(100cqw * 9 / 16);
+    border-radius: var(--nd-radius-lg);
+}
+
+.notaBloque__embebido iframe[src*="facebook.com/plugins/post.php"] {
     min-height: 600px;
 }
 
@@ -637,6 +675,12 @@ textarea.inputTituloNota {
 
     .notaBloque__embebido {
         min-height: 0;
+    }
+
+    /* Botonera arriba; campo e "Insertar" a todo el ancho debajo */
+    .notaBloque__embebidoFila {
+        flex-direction: column;
+        align-items: stretch;
     }
 
     .textAreaComentarios.notaBloque__epigrafe {

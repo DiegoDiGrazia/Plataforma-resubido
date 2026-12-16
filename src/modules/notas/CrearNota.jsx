@@ -35,6 +35,7 @@ import ImagePickerModal from '@/modules/notas/componentes/ImagePickerModal';
 import { rutaPublicar } from './navegacionEditor';
 import BotonRegenerarDataConIa from '@/modules/notas/ia/BotonRegenerarTextoConIa';
 import { setContenidoDeNotaDeIa } from '@/store/crearNotaSlice';
+import { ToastContainer } from 'react-toastify';
 
 
 const CrearNota = () => {
@@ -309,6 +310,7 @@ const CrearNota = () => {
     return (
 
                 <div className="content flex-grow-1 crearNotaGlobal editorNota">
+                    <ToastContainer position="top-right" autoClose={5000} />
                     <div className='row editorNota__encabezado'>
                         <div
                             className='editorNota__acciones'
