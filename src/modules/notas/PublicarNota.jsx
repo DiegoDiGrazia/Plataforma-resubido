@@ -105,7 +105,6 @@ const PublicarNota = () => {
 
 
     const categoriaActiva = (Array.isArray(categorias) ? categorias : []).find((c) => categoriasActivas.includes(c.id));
-    const faltaVencimiento = con_distribucion == 1 && !fechaVencimientoDistribucion;
 
     const avisosYAcciones = (
         <>
@@ -114,9 +113,6 @@ const PublicarNota = () => {
         )}
         {!imagefeed && (
             <p className='datoFaltante'>-Seleccione una imagen de portada y su recorte</p>
-        )}
-        {faltaVencimiento && (
-            <p className='datoFaltante'>-Elegí la fecha de vencimiento de la distribución</p>
         )}
         
         <div className='publicarNotaPage__acciones'>
@@ -249,11 +245,10 @@ const PublicarNota = () => {
                                         {selectedOptionDistribucion === 'normal' && (
                                             <div className='publicarNotaPage__vencimiento'>
                                                 <span className='publicarNotaPage__vencimiento-label'>
-                                                    Fecha de vencimiento de la distribución <span className='text-danger'>*</span>
+                                                    Fecha de vencimiento de la distribución (opcional)
                                                 </span>
                                                 <SelectorFecha
                                                     bloque
-                                                    required
                                                     valor={fechaVencimientoDistribucion || ''}
                                                     onChange={(fecha) => dispatch(setDistribucionFechaVencimiento(fecha))}
                                                 />

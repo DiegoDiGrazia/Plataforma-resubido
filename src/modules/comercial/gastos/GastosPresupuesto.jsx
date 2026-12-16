@@ -31,7 +31,8 @@ import {
   claseBadgeEstado,
   dividirEnPartes,
   cantidadNotasPresupuesto,
-} from '@/modules/comercial/presupuestoContrato';
+  esPlan,
+} from '@/shared/utils/presupuestoContrato';
 import './GastosPresupuesto.css';
 
 const hoyISO = () => new Date().toISOString().split('T')[0];
@@ -307,6 +308,41 @@ const GastosPresupuesto = () => {
     }
   };
 
+  // Lo que se gasta en una nota es lo que ve la pantalla Distribución: por cada nota y
+  // plataforma tocada se guarda en distribucion-generaciones la suma de sus gastos.
+  // Se manda la misma ultima_actualizacion para que el trigger no la pise (ni cancele una diferida).
+  const sincronizarDistribucion = async (tocados, listaGastos) => {
+    const canalesPorNota = tocados.reduce((acc, { nota_id, canal }) => {
+      const clave = String(nota_id);
+      acc[clave] = acc[clave] || new Set();
+      acc[clave].add(canal);
+      return acc;
+    }, {});
+    const notas = Object.keys(canalesPorNota);
+    const resultados = await Promise.allSettled(notas.map(async (notaId) => {
+      const filas = await obtenerDistribucionGeneracion(TOKEN, notaId);
+      if (!filas) throw new Error('La nota no tiene distribución');
+      const { ultima } = vencimientoDeFilas(filas);
+      const montos = [...canalesPorNota[notaId]].reduce((acc, canalId) => {
+        const canal = CANALES.find((c) => c.id === canalId);
+        if (!canal) return acc;
+        const suma = listaGastos
+          .filter((g) => String(g.nota_id) === notaId && g.canal === canalId)
+          .reduce((total, g) => total + Number(g.monto || 0), 0);
+        acc[canal.campoDistribucion] = Math.round(suma * 100) / 100;
+        return acc;
+      }, {});
+      return actualizarDistribucionGeneracion(TOKEN, notaId, {
+        ...montos,
+        ...(ultima ? { ultima_actualizacion: ultima } : {}),
+      });
+    }));
+    const fallidas = notas.filter((_, i) => resultados[i].status === 'rejected');
+    if (fallidas.length) {
+      toastError(`El gasto se guardó, pero no se pudo actualizar el monto en Distribución de: ${fallidas.map((id) => `#${id}`).join(', ')}`);
+    }
+  };
+
   const guardarAlta = async () => {
     setGuardando(true);
     await guardarVencimientos();
@@ -319,6 +355,7 @@ const GastosPresupuesto = () => {
     if (creados.length) toastExito(creados.length === 1 ? 'Gasto cargado' : `${creados.length} gastos cargados`);
     // Se cierra igual: reintentar duplicaría los que sí se guardaron.
     if (fallidos) toastError(`No se pudieron guardar ${fallidos} gasto(s). Revisá el listado y cargalos a mano.`);
+    if (creados.length) await sincronizarDistribucion(creados, [...gastos, ...creados]);
     setAlta(null);
     setGuardando(false);
   };
@@ -330,8 +367,10 @@ const GastosPresupuesto = () => {
     setGuardando(true);
     try {
       const actualizado = await actualizarGasto(TOKEN, g.gasto_id, payload);
-      setGastos((prev) => prev.map((x) => (x.gasto_id === g.gasto_id ? { ...x, ...payload, ...actualizado } : x)));
+      const lista = gastos.map((x) => (x.gasto_id === g.gasto_id ? { ...x, ...payload, ...actualizado } : x));
+      setGastos(lista);
       toastExito('Gasto actualizado');
+      await sincronizarDistribucion([g], lista);
       setGastoEnEdicion(null);
     } catch {
       toastError('No se pudo actualizar el gasto');
@@ -344,8 +383,10 @@ const GastosPresupuesto = () => {
     setEliminando(true);
     try {
       await eliminarGasto(TOKEN, gastoAEliminar.gasto_id);
-      setGastos((prev) => prev.filter((g) => g.gasto_id !== gastoAEliminar.gasto_id));
+      const lista = gastos.filter((g) => g.gasto_id !== gastoAEliminar.gasto_id);
+      setGastos(lista);
       toastExito('Gasto eliminado');
+      await sincronizarDistribucion([gastoAEliminar], lista);
       setGastoAEliminar(null);
     } catch {
       toastError('No se pudo eliminar el gasto');
@@ -456,6 +497,12 @@ const GastosPresupuesto = () => {
         <>
           <div className="gastos__estado">
             <span className={claseBadgeEstado(presupuesto)}>{textoEstado(presupuesto)}</span>
+            {esPlan(presupuesto) && <span className="badge bg-light text-dark border">Plan</span>}
+            {esPlan(presupuesto) && presupuestoAprobado && (
+              <span className="nd-text-secondary">
+                Los gastos se generan solos cada vez que se envía a distribuir una nota del cliente.
+              </span>
+            )}
             {!presupuestoAprobado && (
               <span className="nd-text-secondary">
                 No se pueden cargar gastos hasta que el presupuesto se asigne a un contrato.

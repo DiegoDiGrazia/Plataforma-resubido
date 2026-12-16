@@ -1,9 +1,9 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { obtenerPoblacion } from '@/api/apisUsuarios';
+import React, { useState, useEffect, useRef } from 'react';
 import { editarDistribucionGeneracion } from '@/api/apis';
+import { obtenerGastos } from '@/api/presupuestosApi';
 import { useSelector } from 'react-redux';
 import { Modal, Button } from 'react-bootstrap';
-import { mismoId } from '@/shared/utils/clientes';
+import { esGastoDePlan } from '@/shared/utils/gastosPlan';
 
 const obtenerColorDeEstadoDistribucionDeNota = (valor) => {
     if (valor == null) return 'text-danger';
@@ -27,8 +27,11 @@ export const PLATAFORMAS = [
     { key: 'search', campoPrimerDato: 'primer_dato_en_search', campoMonto: 'monto_search', icono: 'bi-search', label: 'Search' },
 ];
 
-// Recibimos geo y contratos desde el padre
-const IconosDistribucionConMonto = ({ nota, token, geo, contratos }) => {
+// Los montos son el costo de marketing de la nota:
+// 1. si la plataforma tiene gastos (cargados por comerciales o generados por un plan), la suma de esos gastos;
+// 2. si no, el monto que ya trae la nota (0 hasta que se carguen gastos; en contratos sin
+//    presupuesto, los costos de marketing del contrato).
+const IconosDistribucionConMonto = ({ nota, token }) => {
     const isUserEdit = useRef({});
     const Usuario = useSelector((state) => state.formulario.usuario);
     const puedeEditar = Usuario.nombre === 'Santiago Iván Rossi' || Usuario.perfil === '1';
@@ -40,7 +43,12 @@ const IconosDistribucionConMonto = ({ nota, token, geo, contratos }) => {
         PLATAFORMAS.reduce((acc, p) => ({ ...acc, [p.key]: nota[p.campoPrimerDato] ?? null }), {})
     );
 
-    const [poblacion, setPoblacion] = useState(null);
+    // Plataformas con gastos cargados: su monto se cambia desde Comercial → Gastos.
+    const [conGastos, setConGastos] = useState({});
+    // Plataformas cuyo gasto lo generó un plan al distribuir la nota: { meta: [presupuesto_id], … }
+    const [gastosAutomaticos, setGastosAutomaticos] = useState({});
+    // Plataformas con gastos cargados a mano en Comercial → Gastos: { meta: true, … }
+    const [gastosManuales, setGastosManuales] = useState({});
     const [showConfirmacion, setShowConfirmacion] = useState(false);
     const [accionPendiente, setAccionPendiente] = useState(null);
     const [plataformaConfirmacion, setPlataformaConfirmacion] = useState('');
@@ -48,53 +56,36 @@ const IconosDistribucionConMonto = ({ nota, token, geo, contratos }) => {
     const permisoEdicionPresupuestos = useSelector((state) => state.formulario.paginasDelUsuario?.some(permiso => permiso.nombre === "Distribucion: Edicion presupuestos") || false);
     const permisoMarcarDistribucion = useSelector((state) => state.formulario.paginasDelUsuario?.some(permiso => permiso.nombre === "Distribucion: Marcar distribucion") || false);
 
-    const alcance = useMemo(() => {
-        // nota.id_cliente lo resuelve Distribucion al recibir los datos
-        if (!contratos || nota.id_cliente == null) return 0;
-        const contratoEncontrado = contratos.find(c => mismoId(c.id_cliente, nota.id_cliente));
-        return contratoEncontrado ? Number(contratoEncontrado.alcance_x_nota) : 0;
-    }, [contratos, nota.id_cliente]);
-
-    const { division, divisionId } = useMemo(() => {
-        if (!geo) return { division: null, divisionId: null };
-
-        if (nota.pais && geo.paises) {
-            const paisData = geo.paises.find(p => p.nombre?.toLowerCase() === nota.pais.toLowerCase());
-            return { division: "pais", divisionId: paisData?.pais_id };
-        }
-        if (nota.provincia && geo.provincias) {
-            const provData = geo.provincias.find(prov => prov.nombre?.toLowerCase() === nota.provincia.toLowerCase());
-            return { division: "provincia", divisionId: provData?.provincia_id };
-        }
-        if (nota.municipio && geo.municipios) {
-            const muniData = geo.municipios.find(muni => muni.nombre?.toLowerCase() === nota.municipio.toLowerCase());
-            return { division: "municipio", divisionId: muniData?.municipio_id };
-        }
-
-        return { division: null, divisionId: null };
-    }, [geo, nota]);
-
     useEffect(() => {
-        if (division && divisionId) {
-            obtenerPoblacion(token, division, divisionId).then(setPoblacion);
-        }
-    }, [token, division, divisionId]);
+        if (!token || nota.esNotaDeVideo || nota.id_generacion == null) return;
+        let cancelado = false;
+        obtenerGastos(token, { nota_id: nota.id_generacion })
+            .then((lista) => {
+                if (cancelado || !Array.isArray(lista) || lista.length === 0) return;
+                const sumas = lista.reduce((acc, gasto) => {
+                    const plataforma = PLATAFORMAS.find(p => p.key === String(gasto.canal || '').toLowerCase());
+                    if (plataforma) acc[plataforma.key] = (acc[plataforma.key] || 0) + Number(gasto.monto || 0);
+                    return acc;
+                }, {});
+                const redondeadas = Object.fromEntries(
+                    Object.entries(sumas).map(([key, suma]) => [key, String(Math.round(suma * 100) / 100)])
+                );
+                const automaticos = lista.filter(esGastoDePlan).reduce((acc, gasto) => {
+                    const key = String(gasto.canal || '').toLowerCase();
+                    acc[key] = [...new Set([...(acc[key] || []), gasto.presupuesto_id])];
+                    return acc;
+                }, {});
+                setConGastos(Object.fromEntries(Object.keys(sumas).map(key => [key, true])));
+                setGastosAutomaticos(automaticos);
+                setGastosManuales(Object.fromEntries(lista
+                    .filter(gasto => !esGastoDePlan(gasto))
+                    .map(gasto => [String(gasto.canal || '').toLowerCase(), true])));
+                setMontos(prev => ({ ...prev, ...redondeadas }));
+            })
+            .catch(() => {}); // sin gastos o sin acceso: queda el monto de siempre
+        return () => { cancelado = true; };
+    }, [token, nota.id_generacion, nota.esNotaDeVideo]);
 
-    useEffect(() => {
-        if (poblacion && alcance > 0) {
-            const cpm_meta = poblacion.meta?.cpm;
-            const cpm_dv = poblacion.gv?.cpm;
-
-            if (cpm_meta && !isUserEdit.current.meta) {
-                const calculoMeta = cpm_meta * (2 / 1000) * alcance;
-                setMontos(prev => ({ ...prev, meta: calculoMeta.toFixed(2) }));
-            }
-            if (cpm_dv && !isUserEdit.current.dv360) {
-                const calculoDv = cpm_dv * (3 / 1000) * alcance;
-                setMontos(prev => ({ ...prev, dv360: calculoDv.toFixed(2) }));
-            }
-        }
-    }, [alcance, poblacion]);
 
     useEffect(() => {
         const hayCambiosDeUsuario = PLATAFORMAS.some(p => isUserEdit.current[p.key]);
@@ -119,6 +110,15 @@ const IconosDistribucionConMonto = ({ nota, token, geo, contratos }) => {
         editarDistribucionGeneracion(token, nota.id_generacion, { [plataforma.campoPrimerDato]: fecha });
         setPrimerosDatos(prev => ({ ...prev, [plataforma.key]: fecha }));
     };
+
+    // Chips de origen de los gastos: "generados automáticamente" (plan) y "cargados por comerciales".
+    // Si un chip no abarca todas las plataformas con gastos, las nombra.
+    const plataformasConGastos = PLATAFORMAS.filter(p => conGastos[p.key]);
+    const plataformasAutomaticas = PLATAFORMAS.filter(p => gastosAutomaticos[p.key]);
+    const plataformasManuales = PLATAFORMAS.filter(p => gastosManuales[p.key]);
+    const presupuestosAutomaticos = [...new Set(plataformasAutomaticas.flatMap(p => gastosAutomaticos[p.key]))];
+    const detallePlataformas = (lista) => (lista.length === plataformasConGastos.length
+        ? '' : ` (${lista.map(p => p.label).join(', ')})`);
 
     const confirmarAccion = () => {
         if (accionPendiente) accionPendiente();
@@ -150,7 +150,26 @@ const IconosDistribucionConMonto = ({ nota, token, geo, contratos }) => {
             </Modal.Footer>
         </Modal>
         <div className="col-3 distribucion__presupuestos">
-            <div className="row p-1 distribucion__presupuestos-titulo"><strong>Presupuestos plataformas</strong></div>
+            <div className="row p-1 distribucion__presupuestos-titulo"><strong>Costo de marketing</strong></div>
+            {plataformasAutomaticas.length > 0 && (
+                <div className="row p-1">
+                    <span className="nd-badge nd-badge--primary text-wrap">
+                        <i className="bi bi-lightning-charge-fill" aria-hidden="true"></i>
+                        Gastos generados automáticamente
+                        {detallePlataformas(plataformasAutomaticas)}
+                        {' · plan '}{presupuestosAutomaticos.map(id => `#${id}`).join(', ')}
+                    </span>
+                </div>
+            )}
+            {plataformasManuales.length > 0 && (
+                <div className="row p-1">
+                    <span className="nd-badge text-wrap">
+                        <i className="bi bi-person-fill" aria-hidden="true"></i>
+                        Gastos cargados por comerciales
+                        {detallePlataformas(plataformasManuales)}
+                    </span>
+                </div>
+            )}
             {PLATAFORMAS.map((plataforma) => (
                 <div className="row p-1 align-items-center justify-content-between distribucion__presupuesto" key={plataforma.key}>
                     <div className="col-auto d-flex align-items-center pe-0">
@@ -175,9 +194,12 @@ const IconosDistribucionConMonto = ({ nota, token, geo, contratos }) => {
                             className="form-control form-control-sm text-center"
                             placeholder={plataforma.label}
                             value={montos[plataforma.key]}
-                            readOnly={!permisoEdicionPresupuestos}
+                            readOnly={!permisoEdicionPresupuestos || conGastos[plataforma.key]}
+                            title={gastosAutomaticos[plataforma.key]
+                                ? 'Incluye un gasto generado automáticamente por el plan: se cambia desde Comercial → Gastos'
+                                : conGastos[plataforma.key] ? 'Suma de los gastos de la nota: se cambia desde Comercial → Gastos' : undefined}
                             onChange={(e) => {
-                                if (!puedeEditar) return;
+                                if (!puedeEditar || conGastos[plataforma.key]) return;
                                 const valor = e.target.value;
                                 if (!/^\d*\.?\d*$/.test(valor)) return;
                                 isUserEdit.current[plataforma.key] = true;

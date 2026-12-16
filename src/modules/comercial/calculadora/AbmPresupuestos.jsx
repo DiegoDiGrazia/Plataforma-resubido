@@ -18,11 +18,13 @@ import {
     textoEstado,
     estaEnRevision,
     estaConfirmado,
+    estaAprobado,
     ESTADO_CONFIRMADO,
     ESTADO_EN_REVISION,
     condicionesDePresupuesto,
     ordenCompraDePresupuesto,
-} from '@/modules/comercial/presupuestoContrato';
+    esPlan,
+} from '@/shared/utils/presupuestoContrato';
 import './AbmPresupuestos.css';
 
 const AbmPresupuestos = ({ onEditar }) => {
@@ -75,6 +77,11 @@ const AbmPresupuestos = ({ onEditar }) => {
     }, [TOKEN, usuario_id]);
 
     const handleEliminarPresupuesto = async () => {
+        if (estaAprobado(presupuestoAEliminar)) {
+            toastError("El presupuesto está aprobado y no se puede eliminar.");
+            setPresupuestoAEliminar(null);
+            return;
+        }
         setEliminando(true);
         try {
             await eliminarPresupuesto(TOKEN, presupuestoAEliminar.presupuesto_id);
@@ -109,13 +116,14 @@ const AbmPresupuestos = ({ onEditar }) => {
     const abrirConfirmar = (presupuesto) => setAConfirmar({
         presupuesto,
         ...condicionesDePresupuesto(presupuesto),
+        es_plan: esPlan(presupuesto),
         archivo: null,
     });
 
     // Confirmar = el cliente dio el OK. Se guardan las condiciones que después precargan el
     // contrato y, si hay, se sube la orden de compra (su URL vuelve en presupuesto.orden_compra).
     const confirmarPresupuesto = async () => {
-        const { presupuesto, archivo, requiere_pago_sellos, lleva_certificacion, aprueba_sin_orden } = aConfirmar;
+        const { presupuesto, archivo, requiere_pago_sellos, lleva_certificacion, aprueba_sin_orden, es_plan } = aConfirmar;
         setConfirmando(true);
         try {
             if (archivo && !aprueba_sin_orden) {
@@ -127,7 +135,7 @@ const AbmPresupuestos = ({ onEditar }) => {
                 }
             }
             await cambiarEstadoPresupuesto(TOKEN, presupuesto.presupuesto_id, ESTADO_CONFIRMADO, {
-                requiere_pago_sellos, lleva_certificacion, aprueba_sin_orden,
+                requiere_pago_sellos, lleva_certificacion, aprueba_sin_orden, es_plan,
             });
             toastExito(`Presupuesto #${presupuesto.presupuesto_id} confirmado`);
             setAConfirmar(null);
@@ -136,7 +144,7 @@ const AbmPresupuestos = ({ onEditar }) => {
             if (actualizados) setPresupuestos(actualizados);
             else setPresupuestos(prev => prev.map(p => (
                 p.presupuesto_id === presupuesto.presupuesto_id
-                    ? { ...p, estado: ESTADO_CONFIRMADO, requiere_pago_sellos, lleva_certificacion, aprueba_sin_orden }
+                    ? { ...p, estado: ESTADO_CONFIRMADO, requiere_pago_sellos, lleva_certificacion, aprueba_sin_orden, es_plan }
                     : p
             )));
         } catch {
@@ -365,7 +373,10 @@ const AbmPresupuestos = ({ onEditar }) => {
                                         {p.descripcion}
                                     </h5>
                                 </div>
-                                <span className={`${claseBadgeEstado(p)} mb-2`}>{textoEstado(p)}</span>
+                                <div className="d-flex flex-wrap gap-2 mb-2">
+                                    <span className={claseBadgeEstado(p)}>{textoEstado(p)}</span>
+                                    {esPlan(p) && <span className="badge bg-light text-dark border">Plan</span>}
+                                </div>
                                 <div className="text-muted small mb-1">
                                     <i className="bi bi-person me-1"></i> {obtenerNombreCliente(p.cliente_id)}
                                 </div>
@@ -405,12 +416,20 @@ const AbmPresupuestos = ({ onEditar }) => {
                             </div>
 
                             <div className="col-12 col-xl-2 d-flex flex-column justify-content-xl-center gap-2 mb-4">
-                                <button 
-                                    className="col-12 btn btn-primary btn-sm fw-bold w-100 w-xl-auto"
-                                    onClick={() => onEditar(p)}
-                                >
-                                    <i className="bi bi-pencil-square me-1"></i> Editar Presupuesto
-                                </button>
+                                {/* Aprobado = ya tiene contrato: no se puede editar */}
+                                {estaAprobado(p) ? (
+                                    <span className="nd-text-secondary nd-text-sm text-center">
+                                        <i className="bi bi-lock-fill me-1" aria-hidden="true"></i>
+                                        Aprobado: no se puede editar
+                                    </span>
+                                ) : (
+                                    <button
+                                        className="col-12 btn btn-primary btn-sm fw-bold w-100 w-xl-auto"
+                                        onClick={() => onEditar(p)}
+                                    >
+                                        <i className="bi bi-pencil-square me-1"></i> Editar Presupuesto
+                                    </button>
+                                )}
                                 <button
                                     className="col-12 btn btn-outline-secondary btn-sm fw-bold w-100 w-xl-auto"
                                     onClick={() => navigate(`/comercial/gastos?cliente=${p.cliente_id}&presupuesto=${p.presupuesto_id}`)}
@@ -436,13 +455,16 @@ const AbmPresupuestos = ({ onEditar }) => {
                                         <i className="bi bi-arrow-counterclockwise me-1"></i> Volver a revisión
                                     </button>
                                 )}
-                                <button 
+                                {/* Aprobado = asociado a un contrato: no se puede eliminar */}
+                                {!estaAprobado(p) && (
+                                <button
                                     className="col-12 btn btn-danger btn-sm fw-bold w-100 w-xl-auto"
                                     title="Eliminar presupuesto"
                                     onClick={() => setPresupuestoAEliminar(p)}
                                 >
                                     <i className="bi bi-trash"></i> Eliminar Presupuesto
                                 </button>
+                                )}
                             </div>
 
                         </div>
@@ -752,6 +774,17 @@ const AbmPresupuestos = ({ onEditar }) => {
               checked={aConfirmar.aprueba_sin_orden}
               onChange={(e) => setAConfirmar((c) => ({ ...c, aprueba_sin_orden: e.target.checked }))}
             />
+            <Form.Check
+              id="confirmar-plan"
+              className="mb-1"
+              label="Es un plan"
+              checked={aConfirmar.es_plan}
+              onChange={(e) => setAConfirmar((c) => ({ ...c, es_plan: e.target.checked }))}
+            />
+            <p className="nd-text-secondary nd-text-sm mb-2">
+              No hace falta cargar los gastos: cada nota del cliente que se envíe a distribuir genera su gasto
+              con el costo de marketing del presupuesto dividido por la cantidad de notas.
+            </p>
             {!aConfirmar.aprueba_sin_orden && (
               <>
                 <FileInput
