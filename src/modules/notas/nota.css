@@ -728,10 +728,38 @@ textarea.inputTituloNota {
     top: var(--nd-space-5);
     left: 45%;
     z-index: var(--nd-z-dropdown);
-    padding: 10px;
+    padding: var(--nd-space-2) var(--nd-space-3);
     background-color: var(--nd-color-bg-surface);
     border-top: var(--nd-border-width) solid var(--nd-color-border-strong);
+    box-shadow: var(--nd-shadow-md);
     transform: translateX(-50%);
+}
+
+/* Mobile: el "left: 45%" de arriba dejaba la barra en la mitad derecha de la pantalla (se
+   cortaba en dos filas y quedaba tapada por el header fijo). Acá va de borde a borde, debajo
+   del header, con los botones más grandes para el dedo. */
+@media (max-width: 768px) {
+    .quill-editor.focused .ql-toolbar {
+        top: calc(var(--nd-topbar-height) + var(--nd-space-2));
+        left: var(--nd-space-3);
+        right: var(--nd-space-3);
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--nd-space-1) var(--nd-space-2);
+        transform: none;
+    }
+
+    .quill-editor.focused .ql-toolbar .ql-formats {
+        display: inline-flex;
+        align-items: center;
+        margin-right: 0;
+    }
+
+    .quill-editor.focused .ql-toolbar button {
+        width: var(--nd-space-8);
+        height: var(--nd-space-8);
+        padding: var(--nd-space-1);
+    }
 }
 
 /* ---------- Galería de imágenes del cliente (ImagePickerModal) ----------

@@ -138,7 +138,8 @@ const BotonPublicarNota = ({ status, isLoading, setIsLoading }) => {
                 provincia,
                 municipio,
                 pais,
-                archivo,
+                // Solo se manda el video si la nota todavía tiene el bloque de video
+                archivo: contenidoNota.some((c) => c[0] === 'video') ? archivo : null,
                 id_noti,
                 id_att,
                 cliente,

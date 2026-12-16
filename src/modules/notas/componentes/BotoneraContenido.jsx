@@ -1,17 +1,16 @@
-import React from 'react';
+import React, { useContext } from 'react';
 import 'cropperjs/dist/cropper.css';
 import { useSelector } from 'react-redux';
 import { useDispatch } from 'react-redux';
 import { BajarContenidoPorIndice, setAttachmentArchivoToNull, setAttachmentToNull, SubirContenidoPorIndice } from '@/store/crearNotaSlice';
 import { DeleteContenidoPorIndice } from '@/store/crearNotaSlice';
+import { ArchivoContext } from '@/shared/context/archivoContext';
 
 const  BotoneraContenido= ({indice, tipo, cantidad}) => {
     const dispatch = useDispatch();
+    const { setArchivo } = useContext(ArchivoContext);
     const contenidoNota = useSelector((state) => state.crearNota.contenidoNota[indice]);
     const tieneAtachment = contenidoNota && contenidoNota[4] ? contenidoNota[4] : false;
-    console.log("tieneAtachment", tieneAtachment)
-    console.log("tipo_", tipo)
-    console.log("cantidad", cantidad)
 
 
     const eliminarContenido = (indice) =>{
@@ -26,6 +25,10 @@ const  BotoneraContenido= ({indice, tipo, cantidad}) => {
           dispatch(setAttachmentToNull(tieneAtachment + i));
         }
 
+      }
+      if (tipo === 'video') {
+        // El MP4 vive en ArchivoContext: si no se limpia, se sigue mandando al publicar
+        setArchivo(null);
       }
       dispatch(DeleteContenidoPorIndice(indice))
     }  
