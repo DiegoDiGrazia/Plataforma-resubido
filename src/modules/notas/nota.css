@@ -735,9 +735,6 @@ textarea.inputTituloNota {
     transform: translateX(-50%);
 }
 
-/* Mobile: el "left: 45%" de arriba dejaba la barra en la mitad derecha de la pantalla (se
-   cortaba en dos filas y quedaba tapada por el header fijo). Acá va de borde a borde, debajo
-   del header, con los botones más grandes para el dedo. */
 @media (max-width: 768px) {
     .quill-editor.focused .ql-toolbar {
         top: calc(var(--nd-topbar-height) + var(--nd-space-2));
