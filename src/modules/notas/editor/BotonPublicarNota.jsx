@@ -6,6 +6,7 @@ import { clickearEnPublicarNota } from '@/shared/utils/publicarNotaHelper';
 import { actualizarDistribucionGeneracion } from '@/api/apis';
 import { toastExito, toastError } from '@/shared/utils/toastify/toastify.jsx';
 import { armarPayloadDistribucion } from '@/shared/utils/distribucionGeneracion';
+import { generarGastosDePlan } from '@/shared/utils/gastosPlan';
 import { useNavigate } from 'react-router-dom';
 import { useContext } from 'react';
 import { ArchivoContext } from '@/shared/context/archivoContext';
@@ -104,6 +105,62 @@ const BotonPublicarNota = ({ status, isLoading, setIsLoading }) => {
         }, '');
     };
 
+    // Si el cliente tiene un plan, primero se generan los gastos de la nota y sus montos se
+    // guardan en Distribución junto con el resto de los datos (un solo PATCH).
+    const gastosDelPlan = async (idGeneracion) => {
+        try {
+            const r = await generarGastosDePlan({
+                token: TOKEN,
+                idCliente: idClienteDeLaNota,
+                idGeneracion,
+                titulo,
+                usuarioId: datosUsuario?.id,
+            });
+            const numero = r.presupuesto ? `#${r.presupuesto.presupuesto_id}` : '';
+            if (r.estado === 'sin_notas') {
+                toastError(`El plan ${numero} ya usó todas sus notas: no se generó el gasto de esta nota.`);
+            } else if (r.estado === 'generado' && r.fallidos) {
+                toastError(`No se pudieron generar ${r.fallidos} gasto(s) del plan ${numero}. Cargalos desde Gastos.`);
+            } else if (r.estado === 'generado') {
+                toastExito(`Se generaron los gastos de la nota en el plan ${numero}`);
+            }
+            return r.montosDistribucion || {};
+        } catch (error) {
+            console.error("Error al generar los gastos del plan:", error);
+            toastError("No se pudieron generar los gastos del plan. Cargalos desde Gastos.");
+            return {};
+        }
+    };
+
+    const enviarADistribucion = async (idGeneracion) => {
+        const montosPlan = await gastosDelPlan(idGeneracion);
+        try {
+            await actualizarDistribucionGeneracion(TOKEN, idGeneracion, {
+                ...armarPayloadDistribucion({
+                    fecha_vencimiento: distribucionFechaVencimiento,
+                    comentarios: distribucionComentarios,
+                    meta_titulo: distribucionMetaTitulo,
+                    meta_engagement: distribucionMetaEngagement,
+                    x_descripcion: distribucionXDescripcion,
+                    youtube_titulo: distribucionYtTitulo,
+                    youtube_descripcion: distribucionYtDescripcion,
+                    youtube_link_video: distribucionYtLink,
+                    search_titulo: distribucionSearchTitulo,
+                    search_descripcion: distribucionSearchDescripcion,
+                    diferida: distribucionDiferida,
+                    fecha_diferida: distribucionFechaDiferida,
+                    hora_diferida: distribucionHoraDiferida,
+                }),
+                ...montosPlan,
+                cliente,
+            });
+            toastExito("La nota se envió a distribución");
+        } catch (error) {
+            console.error("Error al guardar los datos de distribución:", error);
+            toastError("La nota se publicó, pero no se pudo enviar a distribución. Reintentá desde el listado o avisá a soporte.");
+        }
+    };
+
     const clickear_en_publicar_nota = async () => {
         setIsLoading(true);
         setErrorMessage("");
@@ -159,30 +216,8 @@ const BotonPublicarNota = ({ status, isLoading, setIsLoading }) => {
                 console.log('response en boton: ', response);
                 setIdNotaPublicada(response.item);
 
-                if (status === "PUBLICADO" && distribucionFechaVencimiento && selectedOptionDistribucion == 1) {
-                    actualizarDistribucionGeneracion(TOKEN, response.item, {
-                        ...armarPayloadDistribucion({
-                            fecha_vencimiento: distribucionFechaVencimiento,
-                            comentarios: distribucionComentarios,
-                            meta_titulo: distribucionMetaTitulo,
-                            meta_engagement: distribucionMetaEngagement,
-                            x_descripcion: distribucionXDescripcion,
-                            youtube_titulo: distribucionYtTitulo,
-                            youtube_descripcion: distribucionYtDescripcion,
-                            youtube_link_video: distribucionYtLink,
-                            search_titulo: distribucionSearchTitulo,
-                            search_descripcion: distribucionSearchDescripcion,
-                            diferida: distribucionDiferida,
-                            fecha_diferida: distribucionFechaDiferida,
-                            hora_diferida: distribucionHoraDiferida,
-                        }),
-                        cliente,
-                    })
-                        .then(() => toastExito("La nota se envió a distribución"))
-                        .catch((error) => {
-                            console.error("Error al guardar los datos de distribución:", error);
-                            toastError("La nota se publicó, pero no se pudo enviar a distribución. Reintentá desde el listado o avisá a soporte.");
-                        });
+                if (status === "PUBLICADO" && selectedOptionDistribucion == 1) {
+                    enviarADistribucion(response.item);
                 }
 
                 setShowModal(true); // Muestra el modal de éxito
@@ -204,7 +239,7 @@ const BotonPublicarNota = ({ status, isLoading, setIsLoading }) => {
                 id="botonPublicar"
                 variant="primary"
                 className={`publicarNota__boton publicarNota__boton--${status === "EN REVISION" ? "revision" : status === "BORRADOR" ? "borrador" : "publicar"}`}
-                disabled={isLoading || !imagefeed || !image || categoriasActivas.length < 1 || (selectedOptionDistribucion == 1 && !distribucionFechaVencimiento)}
+                disabled={isLoading || !imagefeed || !image || categoriasActivas.length < 1}
             >
                 <img src="/images/send.png" alt="" className="icon me-2 icono_tusNotas" />
                 {status === "EN REVISION" ? "Enviar a revisión" : status === "BORRADOR" ? "Guardar borrador" : "Publicar"}

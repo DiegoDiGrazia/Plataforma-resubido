@@ -21,7 +21,6 @@ const aDatetimeUTC = (fecha, hora) =>
 //    ningún otro campo (si se mandara igual a la guardada, el trigger la dejaría).
 export const armarPayloadDistribucion = (valores) => {
     const payload = {
-        fecha_vencimiento: valores.fecha_vencimiento,
         comentarios: valores.comentarios,
         meta_titulo: valores.meta_titulo,
         meta_engagement: valores.meta_engagement,
@@ -32,6 +31,9 @@ export const armarPayloadDistribucion = (valores) => {
         search_titulo: valores.search_titulo,
         search_descripcion: valores.search_descripcion,
     };
+
+    // El vencimiento es opcional: sin fecha no se manda (queda la guardada, o vacía)
+    if (valores.fecha_vencimiento) payload.fecha_vencimiento = valores.fecha_vencimiento;
 
     if (valores.diferida && valores.fecha_diferida && valores.hora_diferida) {
         payload.ultima_actualizacion = aDatetimeUTC(valores.fecha_diferida, valores.hora_diferida);

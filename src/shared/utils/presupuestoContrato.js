@@ -56,6 +56,12 @@ export const precioVentaPresupuesto = (presupuesto) =>
 export const esVerdadero = (valor) => valor === true || valor === 1 || valor === '1' || valor === 'true';
 
 /**
+ * Plan: se marca al confirmar. Los gastos no se cargan a mano: cada nota del cliente que se
+ * envía a distribuir genera su gasto (costo de marketing ÷ cantidad de notas, como en Normal).
+ */
+export const esPlan = (presupuesto) => esVerdadero(presupuesto?.es_plan);
+
+/**
  * URL de la orden de compra del presupuesto. En la base está en la columna archivo_url y
  * GET /presupuestos la devuelve como orden_compra; se aceptan los dos nombres.
  */

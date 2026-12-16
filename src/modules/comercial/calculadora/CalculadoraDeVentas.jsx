@@ -15,7 +15,7 @@ import { crearPresupuesto, actualizarPresupuesto} from '@/api/presupuestosApi';
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import { toastExito, toastError } from '@/shared/utils/toastify/toastify.jsx';
-import { ESTADO_EN_REVISION } from '@/modules/comercial/presupuestoContrato';
+import { ESTADO_EN_REVISION, estaAprobado } from '@/shared/utils/presupuestoContrato';
 
 const CalculadoraDeVentas = ({ datosEdicion, onGuardadoExitoso }) => {
 
@@ -170,6 +170,12 @@ const CalculadoraDeVentas = ({ datosEdicion, onGuardadoExitoso }) => {
   const confirmarGuardarPresupuesto = async () => {
     const info = datosPresupuestos.current[presupuestoAGuardarId];
     if (!info) return;
+
+    // Un presupuesto aprobado (con contrato) no se edita.
+    if (datosEdicion && estaAprobado(datosEdicion)) {
+      toastError("El presupuesto está aprobado y ya no se puede editar.");
+      return;
+    }
 
     if (!nombrePresupuesto.trim()) {
       toastError("Por favor, ingresá un nombre para el presupuesto.");

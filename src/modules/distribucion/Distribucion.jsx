@@ -4,7 +4,7 @@ import SelectorFecha from '@/shared/components/form/SelectorFecha';
 import { useSelector } from 'react-redux';
 import ModalMensaje from '@/shared/components/modales/ModalMensaje';
 import {obtenerPlanesMarketing, obtenerVideosYoutube, obtenerContratos } from '@/api/apisUsuarios';
-import { obtenerGeo } from '@/api/geosApi';
+import { obtenerPresupuestosPorUser } from '@/api/presupuestosApi';
 import { obtenerDistribucionPorFechaVencimiento, obtenerGeneracion, editarDistribucionGeneracion, eliminarDistribucionGeneracion, obtenerDistribucionGeneracion, obtenerClientes } from '@/api/apis';
 import { getTipoHistoria, getColorHistoria, getDesplazamientoHistoria, armarParamsColorCreativo } from '@/shared/utils/bannerData';
 import CopiarTexto from './CopiarTexto';
@@ -266,7 +266,8 @@ const DistribucionAdmin = () => {
     state.formulario.usuario.id == "300" || state.formulario.usuario.perfil == "1"
   );
   const [loading, setLoading] = useState(false); 
-  const [paises, setPaises] = useState([]);
+  // Presupuestos: de ahí sale el costo de marketing por nota de cada plataforma
+  const [presupuestos, setPresupuestos] = useState([]);
   const [contratos, setContratos] = useState([]);
   const [comentarios, setComentarios] = useState({});
   const [termIdsPorGeneracion, setTermIdsPorGeneracion] = useState({});
@@ -440,9 +441,9 @@ const DistribucionAdmin = () => {
   };
 
   useEffect(() => {
-    obtenerGeo()
-      .then((data) => setPaises(Array.isArray(data) ? data : []))
-      .catch((err) => console.error('Error al obtener geo:', err));
+    obtenerPresupuestosPorUser(TOKEN)
+      .then((data) => setPresupuestos(Array.isArray(data) ? data : []))
+      .catch(() => setPresupuestos([]));
     obtenerContratos(TOKEN).then(setContratos);
     obtenerClientes(TOKEN).then(setClientes);
     const [añoHasta, mesHasta] = fechaHasta.split("-");
@@ -542,13 +543,6 @@ const filteredClientes = useMemo(() => {
   );
 }, [search, notasGeneracionesAgrupadas, idsClientesPermitidos]);
 
-
-// Listas planas del arbol geo para buscar la jurisdiccion de cada nota
-const geo = useMemo(() => {
-  const provincias = paises.flatMap((p) => p.provincias || []);
-  const municipios = provincias.flatMap((pr) => pr.municipios || []);
-  return { paises, provincias, municipios };
-}, [paises]);
 
 const pagedClientes = useMemo(() => {
   const start = (page - 1) * itemsPerPage;
@@ -824,7 +818,7 @@ useEffect(() => {
                               </div>
 
                               {/* Columna 5 */}
-                              <IconosDistribucionConMonto nota= {nota} token = {TOKEN} geo={geo} contratos={contratos}/>
+                              <IconosDistribucionConMonto nota={nota} token={TOKEN} contratos={contratos} presupuestos={presupuestos}/>
                               </>
                               )}
                             </div>

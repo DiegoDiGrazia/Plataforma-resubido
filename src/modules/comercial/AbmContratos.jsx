@@ -27,7 +27,7 @@ import {
   presupuestadoPorCanal,
   ESTADO_APROBADO,
   ESTADO_CONFIRMADO,
-} from './presupuestoContrato';
+} from '@/shared/utils/presupuestoContrato';
 
 const Modalidades = [
   {'id': "1", 'nombre': "Facturación mensual", 'unica_factura': "NO", 'bonificado': "NO", 'abierto': "NO"},
