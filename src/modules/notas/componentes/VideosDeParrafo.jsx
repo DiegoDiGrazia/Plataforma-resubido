@@ -15,7 +15,6 @@ const VideosDeParrafo = ({ indice }) => {
     const id_att = useSelector((state) => state.crearNota.id_att); 
 
     useEffect(() => {
-      console.log(archivo, videoUrl, "ASDASDASD")
       if (archivo instanceof File) {
         const url = URL.createObjectURL(archivo);
         setVideoUrl(url);
@@ -41,7 +40,7 @@ const VideosDeParrafo = ({ indice }) => {
     return (
       <>
         <span className="spanContainer">
-          <BotoneraContenido indice={indice} className="pr-2" />
+          <BotoneraContenido indice={indice} tipo="video" className="pr-2" />
            <video src={videoUrl} controls className="videoRecortada videoNotaContenido" /> 
         </span>
         </>

@@ -1,0 +1,170 @@
+/* ==========================================================================
+   Modal "Ajustar creativos" (BotonModalframes.jsx). El modal se dibuja en un
+   portal fuera de la pantalla: raíz propia .modalCreativos (className del Modal).
+   Los banners son iframes del builder a tamaño real, escalados para entrar en
+   el ancho disponible (BannerEscalado.jsx): nunca scroll horizontal.
+   ========================================================================== */
+
+/* Se abre encima del modal de "nota publicada": su fondo oscuro tiene que tapar ese modal */
+.modalCreativos__backdrop {
+    z-index: calc(var(--nd-z-modal) + 1);
+}
+
+.modalCreativos {
+    z-index: calc(var(--nd-z-modal) + 2);
+
+    /* ---------- Iframe escalado ---------- */
+    .nd-banner-escalado {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: var(--nd-space-1);
+        min-width: 0;
+        margin: 0;
+    }
+
+    .nd-banner-escalado__etiqueta {
+        font-size: var(--nd-font-size-xs);
+        font-weight: var(--nd-font-weight-semibold);
+        color: var(--nd-color-text-secondary);
+    }
+
+    /* Ancho = lo disponible (tope: anchoMax); alto proporcional a la escala */
+    .nd-banner-escalado__marco {
+        position: relative;
+        width: 100%;
+        max-width: var(--banner-ancho-max);
+        height: calc(var(--banner-alto) * var(--banner-escala));
+        overflow: hidden;
+        border: var(--nd-border-width) solid var(--nd-color-border);
+        border-radius: var(--nd-radius-sm);
+        background: var(--nd-color-bg-surface);
+    }
+
+    .nd-banner-escalado__iframe {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: var(--banner-ancho);
+        height: var(--banner-alto);
+        border: 0;
+        transform: scale(var(--banner-escala));
+        transform-origin: top left;
+    }
+
+    /* ---------- Secciones ---------- */
+    .modal-body {
+        display: flex;
+        flex-direction: column;
+        gap: var(--nd-space-6);
+    }
+
+    .modalCreativos__seccion {
+        display: flex;
+        flex-direction: column;
+        gap: var(--nd-space-4);
+    }
+
+    .modalCreativos__seccion + .modalCreativos__seccion {
+        padding-top: var(--nd-space-6);
+        border-top: var(--nd-border-width) solid var(--nd-color-border);
+    }
+
+    .modalCreativos__titulo {
+        margin: 0;
+        font-size: var(--nd-font-size-lg);
+        font-weight: var(--nd-font-weight-bold);
+    }
+
+    .modalCreativos__label {
+        font-weight: var(--nd-font-weight-bold);
+    }
+
+    /* Banners: 728 arriba a todo el ancho; abajo 300x600 | (320x50, 300x250, slider) */
+    .modalCreativos__banners {
+        display: grid;
+        grid-template-columns: minmax(0, 300px) minmax(0, 1fr);
+        gap: var(--nd-space-4) var(--nd-space-6);
+        align-items: start;
+    }
+
+    .modalCreativos__banner--ancho {
+        grid-column: 1 / -1;
+    }
+
+    .modalCreativos__columna {
+        display: flex;
+        flex-direction: column;
+        gap: var(--nd-space-4);
+        min-width: 0;
+    }
+
+    /* Slider de MUI: viene con ancho fijo y márgenes grandes */
+    .modalCreativos__control {
+        display: flex;
+        flex-direction: column;
+        gap: var(--nd-space-2);
+    }
+
+    .modalCreativos__control .MuiBox-root {
+        width: 100%;
+        max-width: 360px;
+        margin: 0;
+        text-align: left;
+    }
+
+    .modalCreativos__campos {
+        display: flex;
+        flex-direction: column;
+        gap: var(--nd-space-3);
+        max-width: 480px;
+    }
+
+    /* Previas de historias: 3 en fila en desktop */
+    .modalCreativos__previas {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: var(--nd-space-6);
+    }
+
+    .modalCreativos__previa {
+        flex: 0 1 240px;
+    }
+
+    @media (max-width: 768px) {
+        .modal-dialog {
+            margin: var(--nd-space-2);
+        }
+
+        .modal-body {
+            padding: var(--nd-space-4);
+        }
+
+        /* Una sola columna: cada formato debajo del anterior, escalado al ancho */
+        .modalCreativos__banners {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .modalCreativos__control .MuiBox-root,
+        .modalCreativos__campos {
+            max-width: none;
+        }
+
+        /* Historias una debajo de la otra, sin scroll horizontal */
+        .modalCreativos__previas {
+            flex-direction: column;
+            align-items: center;
+            flex-wrap: nowrap;
+        }
+
+        .modalCreativos__previa {
+            flex: none;
+            width: 100%;
+        }
+
+        .modal-footer > .btn {
+            flex: 1 1 0;
+        }
+    }
+}

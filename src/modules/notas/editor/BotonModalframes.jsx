@@ -2,11 +2,12 @@ import React, { useEffect, useState } from 'react';
 import { Button, Modal } from 'react-bootstrap';
 import { useSelector } from 'react-redux';
 import SliderVertical from './SliderVertical';
-import IframeNotaEscalable from '@/modules/notas/IframeNotaEscalable';
+import BannerEscalado from './BannerEscalado';
 import SelectorNumerosEnteros from '@/shared/components/form/SelectorNumerosEnteros';
 import SelectorColor from './SelectorColor';
 import { obtenerFeedsPorCliente, agregarNotaAFeed, crearFeed, editarDistribucionGeneracion, obtenerDistribucionGeneracion } from '@/api/apis';
 import { parseBannerData, armarParamsColorCreativo } from '@/shared/utils/bannerData';
+import './ModalCreativos.css';
 
     const BotonModalIframes = ({id_nota, token}) => {
 
@@ -99,100 +100,73 @@ import { parseBannerData, armarParamsColorCreativo } from '@/shared/utils/banner
         <>
             <Button
                 onClick={() => setShowConfirmModal(true)}
-                variant="none"
-                className='btn btn-secondary m-2'
+                variant="secondary"
+                className='m-2'
             >
                 Ajustar Creativos
             </Button>
 
             <Button
                 onClick={handleAbrirFeedModal}
-                variant="none"
-                className='btn btn-outline-primary m-2'
+                variant="outline-primary"
+                className='m-2'
                 disabled={!id_cliente}
             >
                 Guardar en feed
             </Button>
 
             {/* Modal Ajustar Creativos */}
-            <Modal show={showConfirmModal} onHide={() => setShowConfirmModal(false)} centered >
+            <Modal
+                show={showConfirmModal}
+                onHide={() => setShowConfirmModal(false)}
+                centered
+                size="xl"
+                className="modalCreativos"
+                backdropClassName="modalCreativos__backdrop"
+            >
                 <Modal.Header closeButton>
                     <Modal.Title>Tamaños banner creativos</Modal.Title>
                 </Modal.Header>
                 <Modal.Body>
-                    <div className='row'>
-                        <div className='col-12 mb-3'>
-                            <iframe className="banner-iframe" style={{width: '728px', height: '90px'}}  src={URLIFRAME} >
-                            </iframe>
-                        </div>
-                        <div className='col-6'>
-                            <iframe className="banner-iframe" style={{width: '300px', height: '600px'}}  src={URLIFRAME} >
-                            </iframe>
-                        </div>
-                        <div className='col-6 p-0'>
-                            <div className='row p-0'>
-                                <div className='col-12 mb-3 d-flex align-items-center'>
-                                    <iframe className="banner-iframe" style={{width: '320px', height: '50px'}}  src={URLIFRAME} >
-                                    </iframe>
+                    <section className='modalCreativos__seccion'>
+                        <h2 className='modalCreativos__titulo'>Banners</h2>
+                        <div className='modalCreativos__banners'>
+                            <BannerEscalado className='modalCreativos__banner--ancho' claseIframe='banner-iframe'
+                                src={URLIFRAME} ancho={728} alto={90} etiqueta='728 × 90' />
+                            <BannerEscalado claseIframe='banner-iframe'
+                                src={URLIFRAME} ancho={300} alto={600} etiqueta='300 × 600' />
+                            <div className='modalCreativos__columna'>
+                                <BannerEscalado claseIframe='banner-iframe'
+                                    src={URLIFRAME} ancho={320} alto={50} etiqueta='320 × 50' />
+                                <BannerEscalado claseIframe='banner-iframe'
+                                    src={URLIFRAME} ancho={300} alto={250} etiqueta='300 × 250' />
+                                <div className='modalCreativos__control'>
+                                    <span className='modalCreativos__label'>Posición de la imagen</span>
+                                    <SliderVertical setPosicion={setPosicion} valor={posicion} />
                                 </div>
-                                <div className='col-12 mb-3'>
-                                    <iframe className="banner-iframe" style={{width: '300px', height: '250px'}}  src={URLIFRAME} >
-                                    </iframe>
-                                </div>
-                                <SliderVertical setPosicion= {setPosicion} valor={posicion}></SliderVertical>
                             </div>
-
                         </div>
-                        <div className='row g-1'>
-                        <h2 className='tituloCreativo'>Creativos Historias</h2>
-                        <p className='ps-5 pe-5'>
-                        <SelectorNumerosEnteros title= 'tipo de historia' start={1} end={3} selectedValue={tipo}
-                        onSelect={setTipo} onClear={() => setTipo(1)}/>
-                        </p>
+                    </section>
 
-                        <p className='ps-5 pe-5 w-100'>
-                        <SelectorColor title= 'color creativos' selectedValue={color}
-                        onSelect={setColor}/>
-                        </p>
-
-                        <div className='ps-5 pe-5 w-100'>
-                            <span className='fw-bold'>Desplazamiento</span>
-                            <SliderVertical setPosicion={setDesplazamiento} valor={desplazamiento}></SliderVertical>
+                    <section className='modalCreativos__seccion'>
+                        <h2 className='modalCreativos__titulo'>Creativos historias</h2>
+                        <div className='modalCreativos__campos'>
+                            <SelectorNumerosEnteros title='Tipo de historia' start={1} end={3} selectedValue={tipo}
+                                onSelect={setTipo} onClear={() => setTipo(1)} />
+                            <SelectorColor title='Color creativos' selectedValue={color} onSelect={setColor} />
+                            <div className='modalCreativos__control'>
+                                <span className='modalCreativos__label'>Desplazamiento</span>
+                                <SliderVertical setPosicion={setDesplazamiento} valor={desplazamiento} />
+                            </div>
                         </div>
 
-                        <div className='col-lg-12 col-xl col-6 m-2 back-white ms-5'>
-                            tipo 1
-                            <IframeNotaEscalable
-                            url={URLCREATIVO1}
-                            width={180}
-                            height={320}
-                            baseWidth={720}
-                            baseHeight={1280}
-                            />
+                        <div className='modalCreativos__previas'>
+                            {[URLCREATIVO1, URLCREATIVO2, URLCREATIVO3].map((url, i) => (
+                                <BannerEscalado key={i} className='modalCreativos__previa'
+                                    src={url} ancho={720} alto={1280} anchoMax={240} etiqueta={`Tipo ${i + 1}`} />
+                            ))}
                         </div>
-                        <div className='col-lg-12 col-xl col-6 m-2 back-white ms-5'>
-                            tipo 2
-                            <IframeNotaEscalable
-                            url={URLCREATIVO2}
-                            width={180}
-                            height={320}
-                            baseWidth={720}
-                            baseHeight={1280}
-                            />
-                        </div>
-                        <div className='col-lg-12 col-xl col-6 m-2 back-white ms-5'>
-                            tipo 3
-                            <IframeNotaEscalable
-                            url={URLCREATIVO3}
-                            width={180}
-                            height={320}
-                            baseWidth={720}
-                            baseHeight={1280}
-                            />
-                        </div>
-
-                    </div>
-                    </div>
+                    </section>
                 </Modal.Body>
                 <Modal.Footer>
                     <Button variant="primary" onClick={() => {

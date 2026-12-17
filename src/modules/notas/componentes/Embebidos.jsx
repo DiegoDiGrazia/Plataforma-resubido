@@ -1,7 +1,10 @@
-import React, { useCallback, useRef, useEffect } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Button, Form } from 'react-bootstrap';
 import { useSelector, useDispatch } from 'react-redux';
 import { setContenidoPorIndice } from '@/store/crearNotaSlice';
+import { toastError, toastExito } from '@/shared/utils/toastify/toastify.jsx';
 import BotoneraContenido from './BotoneraContenido';
+import { embebidoDesdeUrl, esLink } from './embebidoDesdeUrl';
 
 const loadEmbedScripts = () => {
   // Cargar y procesar el script de Instagram
@@ -37,60 +40,94 @@ const loadEmbedScripts = () => {
   }
 };
 
+/**
+ * Bloque "Embebido": acepta el código de inserción de la red social o directamente el link
+ * del posteo; con el link se arma el código.
+ */
 const Embebido = ({ indice }) => {
   const dispatch = useDispatch();
-  const containerRef = useRef(null); // Referencia al contenedor
+  const [texto, setTexto] = useState('');
 
   // Obtener el embebido desde Redux con validación
   const embebido = useSelector((state) => state.crearNota.contenidoNota[indice]?.[1]);
 
-  // Manejar cambios en el input
-  const handleInputChange = useCallback(
-    (e) => {
-      dispatch(setContenidoPorIndice([indice, e.target.value, "", ""]));
-    },
+  const guardarEmbebido = useCallback(
+    (html) => dispatch(setContenidoPorIndice([indice, html, "", ""])),
     [dispatch, indice]
   );
 
-  useEffect(() => {
-  const adjustIframeSize = () => {
-    const container = containerRef.current;
-    if (container) {
-      const iframe = container.querySelector('iframe');
-      if (iframe) {
-        iframe.style.width = '100%';
-        iframe.style.height = 'auto'; // Ajusta dinámicamente la altura
-        iframe.style.borderRadius = '15px';
-        iframe.style.padding = '0px';
+  const convertirLink = useCallback(
+    (link) => {
+      const { html, error } = embebidoDesdeUrl(link);
+      if (html) {
+        guardarEmbebido(html);
+        setTexto('');
+        toastExito('Embebido fue creado exitosamente!');
+      } else {
+        toastError(error);
       }
+    },
+    [guardarEmbebido]
+  );
+
+  const handleInputChange = (e) => {
+    const valor = e.target.value;
+    if (valor.trim().startsWith('<')) {
+      guardarEmbebido(valor);
+      setTexto('');
+    } else {
+      setTexto(valor);
     }
   };
 
-  adjustIframeSize(); // Ajusta el tamaño del iframe
-  loadEmbedScripts(); // Carga y ejecuta los scripts de Instagram y Twitter
-  window.addEventListener('resize', adjustIframeSize); // Ajusta al redimensionar
-
-  return () => {
-    window.removeEventListener('resize', adjustIframeSize);
+  const handlePaste = (e) => {
+    const pegado = e.clipboardData.getData('text');
+    if (esLink(pegado)) {
+      e.preventDefault();
+      convertirLink(pegado);
+    }
   };
-}, [embebido]);
+
+  // Botón "Insertar" o Enter
+  const confirmar = () => {
+    if (esLink(texto)) convertirLink(texto);
+    else toastError('Pegá el link del posteo o el código de inserción.');
+  };
+
+  const handleKeyDown = (e) => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    confirmar();
+  };
+
+  useEffect(() => {
+    if (embebido) loadEmbedScripts(); 
+  }, [embebido]);
 
   return (
     <span className="spanContainer">
-      <div className="d-flex align-items-center mb-3 justify-content-start">
-        <BotoneraContenido indice={indice} className="pr-2" />
+      <div className="notaBloque__embebidoFila">
+        <BotoneraContenido indice={indice} />
         {!embebido && (
-          <input
-            type="text"
-            value={embebido || ''}
-            onChange={handleInputChange}
-            placeholder="Pega tu embebido          "
-            className="inputTituloNota parrafoNota"
-          />
+          <div className="notaBloque__embebidoCarga">
+            <Form.Control
+              type="text"
+              inputMode="url"
+              value={texto}
+              onChange={handleInputChange}
+              onPaste={handlePaste}
+              onKeyDown={handleKeyDown}
+              placeholder="Link del posteo o código de inserción"
+              aria-label="Link del posteo o código de inserción"
+            />
+            <Button variant="primary" onClick={confirmar} disabled={!texto.trim()}>
+              Insertar
+            </Button>
+          </div>
         )}
       </div>
 
-      <div className="centradoContenido align-item-center" ref={containerRef}>
+      <div className="centradoContenido align-item-center">
         {embebido && (
             <div className="notaBloque__embebido" dangerouslySetInnerHTML={{ __html: embebido }}></div>
         )}

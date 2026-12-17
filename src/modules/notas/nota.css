@@ -595,8 +595,46 @@ textarea.inputTituloNota {
     aspect-ratio: 16 / 9;
 }
 
+/* Fila del bloque Embebido: botonera + campo para pegar el link / código + "Insertar" */
+.notaBloque__embebidoFila {
+    display: flex;
+    align-items: center;
+    gap: var(--nd-space-2);
+    width: 100%;
+    min-width: 0;
+    margin-bottom: var(--nd-space-3);
+}
+
+.notaBloque__embebidoCarga {
+    display: flex;
+    flex: 1 1 auto;
+    gap: var(--nd-space-2);
+    min-width: 0;
+}
+
+.notaBloque__embebidoCarga > .form-control {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.notaBloque__embebidoCarga > .btn {
+    flex-shrink: 0;
+}
+
 .notaBloque__embebido {
     width: 100%;
+    min-height: 600px;
+    container-type: inline-size;
+}
+
+/* Iframes de YouTube / Facebook: el alto lo fija min-height (el height:100% de
+   .centradoContenido iframe no tiene referencia); 16:9 del ancho por defecto */
+.notaBloque__embebido iframe {
+    min-height: calc(100cqw * 9 / 16);
+    border-radius: var(--nd-radius-lg);
+}
+
+.notaBloque__embebido iframe[src*="facebook.com/plugins/post.php"] {
     min-height: 600px;
 }
 
@@ -637,6 +675,12 @@ textarea.inputTituloNota {
 
     .notaBloque__embebido {
         min-height: 0;
+    }
+
+    /* Botonera arriba; campo e "Insertar" a todo el ancho debajo */
+    .notaBloque__embebidoFila {
+        flex-direction: column;
+        align-items: stretch;
     }
 
     .textAreaComentarios.notaBloque__epigrafe {
@@ -728,10 +772,35 @@ textarea.inputTituloNota {
     top: var(--nd-space-5);
     left: 45%;
     z-index: var(--nd-z-dropdown);
-    padding: 10px;
+    padding: var(--nd-space-2) var(--nd-space-3);
     background-color: var(--nd-color-bg-surface);
     border-top: var(--nd-border-width) solid var(--nd-color-border-strong);
+    box-shadow: var(--nd-shadow-md);
     transform: translateX(-50%);
+}
+
+@media (max-width: 768px) {
+    .quill-editor.focused .ql-toolbar {
+        top: calc(var(--nd-topbar-height) + var(--nd-space-2));
+        left: var(--nd-space-3);
+        right: var(--nd-space-3);
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--nd-space-1) var(--nd-space-2);
+        transform: none;
+    }
+
+    .quill-editor.focused .ql-toolbar .ql-formats {
+        display: inline-flex;
+        align-items: center;
+        margin-right: 0;
+    }
+
+    .quill-editor.focused .ql-toolbar button {
+        width: var(--nd-space-8);
+        height: var(--nd-space-8);
+        padding: var(--nd-space-1);
+    }
 }
 
 /* ---------- Galería de imágenes del cliente (ImagePickerModal) ----------
