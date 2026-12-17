@@ -1,15 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector, useStore } from 'react-redux';
-import { obtenerPaginas } from '@/api/paginasApi.js';
 import { useNavigate } from 'react-router-dom';
-import { guardarSesion, limpiarSesionLocal, sesionVencida } from '@/modules/auth/sesion.js';
+import { logout } from '@/api/authApi.js';
+import { guardarSesion, limpiarSesionLocal, renovarSesion, sesionVencida } from '@/modules/auth/sesion.js';
 import { EVENTO_SESION_EXPIRADA } from '@/shared/utils/interceptor401.js';
 
-import {
-    updateToken,
-    updateExpiresAt,
-    updatePaginasDelUsuario
-} from '@/store/formularioSlice';
+import { updateToken, updateExpiresAt } from '@/store/formularioSlice';
 
 // setTimeout no acepta más de ~24,8 días; si el vencimiento queda más lejos se reprograma.
 const MAX_TIMEOUT_MS = 2 ** 31 - 1;
@@ -127,16 +123,25 @@ export const useSessionManager = () => {
     };
   }, [dispatch, navigate, tokenActual, expiresAt, vencidaAlEntrar]);
 
-  const reloguear = async (email, sesion) => {
-    setMostrarModal(false);
-    guardarSesion(dispatch, email, sesion);
+  // Relogin desde el modal: tiene que ser el mismo usuario y solo se renueva el token, así sigue
+  // donde estaba (mismo cliente elegido, misma nota). Otra cuenta → se cierra esa sesión nueva en
+  // el backend y se tira un error; para cambiar de usuario está "Ir al login".
+  const reloguear = async (sesion) => {
+    const usuarioActual = store.getState().formulario.usuario;
+    const idActual = usuarioActual?.id;
 
-    try {
-        const paginas = await obtenerPaginas(sesion.token, sesion.usuario.perfil);
-        dispatch(updatePaginasDelUsuario(paginas));
-    } catch (error) {
-        console.error("Error al recuperar las páginas tras el relogin:", error);
+    if (idActual != null && String(sesion.usuario.id) !== String(idActual)) {
+      logout(sesion.token);
+      throw Object.assign(
+        new Error(`Entraste con otra cuenta (${sesion.usuario.email}). Para seguir, usá la cuenta de ${usuarioActual.email}, o tocá "Ir al login" para cambiar de usuario.`),
+        { mostrable: true }
+      );
     }
+
+    // Sesión guardada sin datos del usuario (anterior al login nuevo): se guarda completa
+    if (idActual == null) guardarSesion(dispatch, sesion.usuario.email, sesion);
+    else renovarSesion(dispatch, sesion);
+    setMostrarModal(false);
 
     const channel = new BroadcastChannel('sesion_plataforma');
     channel.postMessage({ type: 'SESION_RESTAURADA', token: sesion.token, expiresAt: sesion.expiresAt });

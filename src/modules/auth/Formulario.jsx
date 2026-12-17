@@ -6,7 +6,7 @@ import { updateGeo, resetFormulario } from '@/store/formularioSlice';
 import { obtenerGeo } from '@/api/geosApi.js';
 import { Navigate, useNavigate } from 'react-router-dom';
 import VideoBienvenida from './VideoBienvenida';
-import { autenticar, autenticarConGoogle, guardarSesion, rutaInicial, limpiarSesionLocal, sesionVencida } from './sesion.js';
+import { autenticar, autenticarConGoogle, guardarSesion, rutaInicial, limpiarSesionLocal, sesionVencida, mensajeDeErrorLogin } from './sesion.js';
 import BotonGoogle from './BotonGoogle';
 import { googleHabilitado } from './googleIdentity.js';
 import { useCuentaRegresiva, formatearCuentaRegresiva } from '@/shared/hooks/useCuentaRegresiva.js';
@@ -40,7 +40,7 @@ const Formulario = () => {
 
     const handleLogin = async (e) => {
         e.preventDefault();
-        if (cargando || segundosBloqueo > 0) return;
+        if (cargando || segundosBloqueo > 0 || rutaDestino) return;
 
         setError('');
         setCargando(true);
@@ -57,7 +57,7 @@ const Formulario = () => {
             if (err.status === 429 && err.retryAfter) {
                 setSegundosBloqueo(err.retryAfter);
             }
-            setError(err.status ? err.message : 'No se pudo conectar con el servidor. Probá de nuevo.');
+            setError(mensajeDeErrorLogin(err));
             console.error('Error al iniciar sesión:', err);
         } finally {
             setCargando(false);
@@ -65,7 +65,7 @@ const Formulario = () => {
     };
 
     const handleLoginGoogle = async (credential) => {
-        if (cargando) return;
+        if (cargando || rutaDestino) return;
 
         setError('');
         setCargando(true);
@@ -75,7 +75,7 @@ const Formulario = () => {
             guardarSesion(dispatch, sesion.usuario.email, sesion);
             setRutaDestino(rutaInicial(sesion.usuario));
         } catch (err) {
-            setError(err.status ? err.message : 'No se pudo conectar con el servidor. Probá de nuevo.');
+            setError(mensajeDeErrorLogin(err));
             console.error('Error al iniciar sesión con Google:', err);
         } finally {
             setCargando(false);
@@ -128,7 +128,7 @@ const Formulario = () => {
                         />
                         {error && <div className='containerFormulario__error' role="alert">{error}</div>}
                     </div>
-                    <Button type="submit" variant="primary" size="lg" className="containerFormulario__enviar" disabled={cargando || segundosBloqueo > 0}>
+                    <Button type="submit" variant="primary" size="lg" className="containerFormulario__enviar" disabled={cargando || segundosBloqueo > 0 || Boolean(rutaDestino)}>
                         {cargando && <span className="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>}
                         {textoBoton}
                     </Button>
@@ -140,7 +140,6 @@ const Formulario = () => {
                         <BotonGoogle onCredential={handleLoginGoogle} mostrarOneTap={!rutaDestino} />
                     </>
                 )}
-                {/* Páginas públicas (public/): Google las pide para el login con Google */}
                 <nav className="containerFormulario__legal" aria-label="Información legal">
                     <a href="/plataforma.html">Qué es la plataforma</a>
                     <a href="/privacidad.html">Política de privacidad</a>

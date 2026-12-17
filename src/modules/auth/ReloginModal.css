@@ -1,0 +1,71 @@
+/* ==========================================================================
+   Modal "Tu sesión expiró" (ReloginModal.jsx). Se dibuja en un portal:
+   raíz propia .reloginModal (className del Modal).
+   ========================================================================== */
+
+.reloginModal__backdrop {
+    z-index: calc(var(--nd-z-modal) + 3);
+}
+
+.reloginModal {
+    z-index: calc(var(--nd-z-modal) + 4);
+
+    .reloginModal__header {
+        justify-content: center;
+        border-bottom: 0;
+        padding-bottom: 0;
+    }
+
+    .reloginModal__titulo {
+        font-weight: var(--nd-font-weight-bold);
+    }
+
+    .reloginModal__cuerpo {
+        padding: var(--nd-space-4) var(--nd-space-6) var(--nd-space-6);
+    }
+
+    .reloginModal__texto {
+        margin-bottom: var(--nd-space-4);
+        text-align: center;
+        color: var(--nd-color-text-secondary);
+    }
+
+    .reloginModal__error {
+        margin-bottom: var(--nd-space-3);
+        text-align: center;
+        color: var(--nd-color-danger);
+    }
+
+    .reloginModal__separador {
+        display: flex;
+        align-items: center;
+        gap: var(--nd-space-3);
+        margin: var(--nd-space-4) 0;
+        font-size: var(--nd-font-size-sm);
+        color: var(--nd-color-text-muted);
+    }
+
+    .reloginModal__separador::before,
+    .reloginModal__separador::after {
+        content: '';
+        flex: 1;
+        border-top: var(--nd-border-width) solid var(--nd-color-border);
+    }
+
+    .reloginModal__google {
+        display: flex;
+        justify-content: center;
+        min-height: var(--nd-space-10);
+    }
+
+    .reloginModal__salir {
+        display: block;
+        margin: var(--nd-space-3) auto 0;
+    }
+
+    @media (max-width: 420px) {
+        .reloginModal__cuerpo {
+            padding: var(--nd-space-3) var(--nd-space-4) var(--nd-space-4);
+        }
+    }
+}

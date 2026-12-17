@@ -9,7 +9,7 @@ const ANCHO_MAX_BOTON = 400;
  * pasa a onCredential tal cual: lo valida el backend (POST /auth/google).
  * El botón es obligatorio: si el usuario descarta el One Tap, Google lo deja de mostrar un tiempo.
  */
-const BotonGoogle = ({ onCredential, mostrarOneTap = true }) => {
+const BotonGoogle = ({ onCredential, mostrarOneTap = true, className = 'containerFormulario__google' }) => {
     const contenedorRef = useRef(null);
     const onCredentialRef = useRef(onCredential);
     onCredentialRef.current = onCredential;
@@ -43,7 +43,7 @@ const BotonGoogle = ({ onCredential, mostrarOneTap = true }) => {
     }, [mostrarOneTap]);
 
     if (!googleHabilitado) return null;
-    return <div ref={contenedorRef} className="containerFormulario__google" />;
+    return <div ref={contenedorRef} className={className} />;
 };
 
 export default BotonGoogle;

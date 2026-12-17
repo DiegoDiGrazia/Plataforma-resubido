@@ -21,6 +21,11 @@ const errorDeAuth = async (res) => {
   return error;
 };
 
+const conFechaDelServidor = async (res) => ({
+  ...(await res.json()),
+  fecha_servidor: res.headers.get("Date"),
+});
+
 export const login = async (email, clave) => {
   const res = await fetch(`${BASE_URL}/auth/login`, {
     method: "POST",
@@ -28,10 +33,9 @@ export const login = async (email, clave) => {
     body: JSON.stringify({ email, clave }),
   });
   if (!res.ok) throw await errorDeAuth(res);
-  return res.json();
+  return conFechaDelServidor(res);
 };
 
-// Login con Google: manda el credential (ID token) tal cual; responde igual que /auth/login.
 export const loginGoogle = async (credential) => {
   const res = await fetch(`${BASE_URL}/auth/google`, {
     method: "POST",
@@ -39,7 +43,7 @@ export const loginGoogle = async (credential) => {
     body: JSON.stringify({ credential }),
   });
   if (!res.ok) throw await errorDeAuth(res);
-  return res.json();
+  return conFechaDelServidor(res);
 };
 
 export const cambiarClave = async (email, clave_actual, clave_nueva) => {

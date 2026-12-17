@@ -5,12 +5,10 @@ const formularioSlice = createSlice({
     name: "formulario",
     initialState: {
         email: "",
-        contraseña: "",
         token: "",
         // Vencimiento del token en ms (Date.getTime()), del expires_at del login. null = desconocido.
         expiresAt: null,
         status: "",
-        codigoRecuperacion : "",
         cliente:"",
         id_cliente: null,
         id_usuario :"",
@@ -80,11 +78,9 @@ const formularioSlice = createSlice({
         },
         resetFormulario: (state) => {
             state.email = "";
-            state.contraseña = "";
             state.token = "";
             state.expiresAt = null;
             state.status = "";
-            state.codigoRecuperacion = "";
             state.cliente = "";
             state.id_cliente = null;
             state.id_usuario = "";
