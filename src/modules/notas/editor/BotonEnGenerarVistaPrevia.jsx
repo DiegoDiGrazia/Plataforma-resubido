@@ -34,14 +34,13 @@ const BotonEnGenerarVistaPrevia = ({ status, disabled = false }) => {
     const engagementText = useSelector((state) => state.crearNota.engagement);
     const bajadaText = useSelector((state) => state.crearNota.bajada);
     const tipoAutor = useSelector((state) => state.crearNota.autor);
-    const pais = useSelector((state) => state.crearNota.pais);
     const epigrafeImagenPpal = useSelector((state) => state.crearNota.epigrafeImagenPpal);
     const id_att = useSelector((state) => state.crearNota.id_att);
     const clienteDeLaNota = useSelector((state) => state.crearNota.cliente)
     const cliente = clienteDeLaNota;
     const idClienteDeLaNota = useSelector((state) => state.crearNota.id_cliente);
 
-    const { provincia, municipio } = useUbicacionNota();
+    const { pais, provincia, municipio } = useUbicacionNota();
     
 
 

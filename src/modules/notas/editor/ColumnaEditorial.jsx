@@ -33,6 +33,7 @@ import { obtenerDistribucionGeneracion } from '@/api/apis';
 import DistribucionGeneracionFields from './DistribucionGeneracionFields';
 import { normaliarAUrl } from '@/shared/utils/normalizarUrl';
 import { extraerDiferidaDesdeUltimaActualizacion } from '@/shared/utils/distribucionGeneracion';
+import { mismoNombre } from '@/shared/utils/mismoNombre';
 
 
 
@@ -133,6 +134,22 @@ const ColumnaEditorial = () => {
     const cambiarHoraPublicacion = (e) => {
         dispatch(setFechaPublicacion(unirFechaHora(fechaPub || hoy(), e.target.value)));
     };
+    // Al cambiar el país (o la provincia) se descartan los niveles de abajo: si no, se
+    // publicaría una provincia de otro país o un municipio de otra provincia.
+    const cambiarPais = (nuevoPais) => {
+        if (!mismoNombre(nuevoPais?.nombre, pais?.nombre)) {
+            dispatch(setProvincia(null));
+            dispatch(setMunicipio(null));
+        }
+        dispatch(setPais(nuevoPais));
+    };
+    const cambiarProvincia = (nuevaProvincia) => {
+        if (!mismoNombre(nuevaProvincia?.nombre, provincia?.nombre)) {
+            dispatch(setMunicipio(null));
+        }
+        dispatch(setProvincia(nuevaProvincia));
+    };
+
     const dispacharUrl = (e) => {
         dispatch(setUrl(normaliarAUrl(e.target.value)));
     }
@@ -224,8 +241,8 @@ const ColumnaEditorial = () => {
                     pais={pais}
                     provincia={provincia}
                     municipio={municipio}
-                    onSetPais={(p) => dispatch(setPais(p))}
-                    onSetProvincia={(p) => dispatch(setProvincia(p))}
+                    onSetPais={cambiarPais}
+                    onSetProvincia={cambiarProvincia}
                     onSetMunicipio={(m) => dispatch(setMunicipio(m))}
                 />
                 

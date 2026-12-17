@@ -1,67 +1,66 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
-import {updateProvinciaUsuario, updateMunicipioUsuario } from '@/store/formularioSlice';
-import { obtenerProvincias, obtenerMunicipios } from '@/api/geosApi';
+import { updatePaisUsuario, updateProvinciaUsuario, updateMunicipioUsuario } from '@/store/formularioSlice';
+import { obtenerPaises, obtenerProvincias, obtenerMunicipios } from '@/api/geosApi';
 import { obtenerClientes } from '@/api/apis';
 
-const GuardarUbicacionDeCliente= ({id_cliente}) => {
-    if (!id_cliente) {
-        console.error("El id_cliente no está definido");
-    return <></>;
-    }
-    
-    const TOKEN = useSelector((state) => state.formulario.token)
-    const [clienteDelUsuario, setClienteDelUsuario] = useState([]);
-    const dispatch = useDispatch(); // Agrega esto al inicio del componente
-    const [provincia, setProvinciaLocal] = useState("");
-    const [municipios, setMunicipiosLocal] = useState("");
-    useEffect(() => {
-        obtenerClientes(TOKEN).then((data) => {
-            const clientes = Array.isArray(data) ? data : [];
-            setClienteDelUsuario(clientes.find((cliente) => cliente.id === id_cliente));
-        })
-        .catch((error) => {
-            console.error('Error al hacer la solicitud:', error);
-        });
-    }, [TOKEN, dispatch]); 
+const ID_ARGENTINA = 1; // clientes viejos sin pais_id
+
+const mismoId = (a, b) => a != null && a !== '' && String(a) === String(b);
+const comoLista = (datos) => (Array.isArray(datos) ? datos : []);
+
+/**
+ * Guarda en formulario (paisUsuario, provinciaUsuario, municipioUsuario) la ubicación del
+ * cliente de la cuenta. useUbicacionNota la usa para completar las notas nuevas.
+ * Sin cliente, o con un cliente sin ubicación, quedan vacías: nunca la de otro cliente.
+ */
+const GuardarUbicacionDeCliente = ({ id_cliente }) => {
+    const TOKEN = useSelector((state) => state.formulario.token);
+    const geo = useSelector((state) => state.formulario.geo);
+    const dispatch = useDispatch();
 
     useEffect(() => {
-        obtenerProvincias("1").then((response) => {
-            let provincias = Array.isArray(response) ? response : [];
-            let provinciaDelCliente = provincias.find((provincia) => String(provincia.provincia_id) === String(clienteDelUsuario?.provincia_id))
-            if(provinciaDelCliente){
-                setProvinciaLocal(provinciaDelCliente)
-                dispatch(updateProvinciaUsuario(provinciaDelCliente));
-            }
-        })
-        .catch((error) => console.error('Error al obtener provincias:', error));
-    }, [TOKEN, clienteDelUsuario]);
+        let cancelado = false;
+        const guardar = (pais = '', provincia = '', municipio = '') => {
+            if (cancelado) return;
+            dispatch(updatePaisUsuario(pais));
+            dispatch(updateProvinciaUsuario(provincia));
+            dispatch(updateMunicipioUsuario(municipio));
+        };
 
-    // Obtener municipios cuando cambia la provincia
-    useEffect(() => {
-        if (!provincia?.provincia_id) return;
+        if (!id_cliente) {
+            guardar();
+            return () => { cancelado = true; };
+        }
 
-        obtenerMunicipios(provincia.provincia_id).then((response) => {
-            let municipiosDeLaProvincia = Array.isArray(response) ? response : [];
-            let municipioDelCliente = municipiosDeLaProvincia.find((municipio) => String(municipio.municipio_id) === String(clienteDelUsuario?.municipio_id))
-            if(municipioDelCliente){
-                setMunicipiosLocal(municipioDelCliente);
-                dispatch(updateMunicipioUsuario(municipioDelCliente));
-            }
-        })
-        .catch((error) => console.error('Error al obtener municipios:', error));
-    }, [provincia]);
+        const buscarUbicacion = async () => {
+            const cliente = comoLista(await obtenerClientes(TOKEN))
+                .find((c) => mismoId(c.id, id_cliente));
+            if (!cliente) return guardar();
 
-    console.log("clienteDelUsuario", clienteDelUsuario)
-    console.log("provincia", provincia)
-    console.log("municipios", municipios)
+            const idPais = cliente.pais_id || ID_ARGENTINA;
+            const paises = geo?.length ? geo : comoLista(await obtenerPaises());
+            const paisEncontrado = paises.find((p) => mismoId(p.pais_id, idPais));
+            const pais = paisEncontrado ? { nombre: paisEncontrado.nombre, pais_id: paisEncontrado.pais_id } : '';
 
+            const provincia = cliente.provincia_id
+                ? comoLista(await obtenerProvincias(idPais)).find((p) => mismoId(p.provincia_id, cliente.provincia_id)) || ''
+                : '';
 
-    return (
-        <>
+            const municipio = provincia && cliente.municipio_id
+                ? comoLista(await obtenerMunicipios(provincia.provincia_id)).find((m) => mismoId(m.municipio_id, cliente.municipio_id)) || ''
+                : '';
 
-        </>
-    );
+            guardar(pais, provincia, municipio);
+        };
+
+        // Si falla la red se conserva lo que ya había: es mejor que dejar la nota sin home
+        buscarUbicacion().catch((error) => console.error('Error al obtener la ubicación del cliente:', error));
+
+        return () => { cancelado = true; };
+    }, [TOKEN, id_cliente, geo, dispatch]);
+
+    return null;
 };
 
 export default GuardarUbicacionDeCliente;

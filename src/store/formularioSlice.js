@@ -53,6 +53,9 @@ const formularioSlice = createSlice({
         updateUsuario: (state, action) =>{
             state.usuario = action.payload;
         },
+        updatePaisUsuario: (state, action) => {
+            state.paisUsuario = action.payload;
+        },
         updateProvinciaUsuario: (state, action) => {
             state.provinciaUsuario = action.payload;  // Asignación directa para cadenas de texto
         },
@@ -99,6 +102,6 @@ const formularioSlice = createSlice({
 });
 
 export const { updateEmail,updateContratoConFacturacionAbierta,updateEsEditor,updateMunicipioUsuario,
-updatePaginasDelUsuario, updateNotaFreemiumDistribucion, updateProvinciaUsuario, updateGeo,
+updatePaginasDelUsuario, updateNotaFreemiumDistribucion, updatePaisUsuario, updateProvinciaUsuario, updateGeo,
     updateToken, updateExpiresAt, updateCliente, updateIdCliente, setTodosLosClientes,updateUsuario, updateActivarTodosLosClientes,resetFormulario } = formularioSlice.actions;
 export default formularioSlice.reducer;

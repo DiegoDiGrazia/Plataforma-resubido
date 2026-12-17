@@ -63,14 +63,15 @@ const BotonPublicarNota = ({ status, isLoading, setIsLoading }) => {
     const distribucionHoraDiferida = useSelector((state) => state.distribucionNota.hora_diferida);
 
     const tipoAutor = useSelector((state) => state.crearNota.autor);
-    const pais = useSelector((state) => state.crearNota.pais);
     const id_noti = useSelector((state) => state.crearNota.id_noti);
     const id_att = useSelector((state) => state.crearNota.id_att);
     const clienteDeLaNota = useSelector((state) => state.crearNota.cliente)
     const idClienteDeLaNota = useSelector((state) => state.crearNota.id_cliente)
     const demo = useSelector((state) => state.crearNota.demo.nombre)
     const cliente = clienteDeLaNota;
-    const { provincia, municipio } = useUbicacionNota();
+    const { pais, provincia, municipio } = useUbicacionNota();
+    // Home donde sale la nota: el nivel más chico que tenga nombre
+    const homeDeLaNota = (municipio?.nombre || provincia?.nombre || pais?.nombre || '').toUpperCase();
     const url = useSelector((state) => state.crearNota.url);
 
     // Filtrar los attachments para obtener solo los válidos 
@@ -295,7 +296,7 @@ const BotonPublicarNota = ({ status, isLoading, setIsLoading }) => {
                 </Modal.Header>
                 <Modal.Body>
                     <p>¿Estás seguro de que querés {status === "EN REVISION" ? "enviar esta nota a revisión" : status === "BORRADOR" ? "guardar el borrador" : "publicar esta nota"}?</p>
-                    <p>{ status === "PUBLICADO" && `En la home de ${municipio?.nombre ? municipio?.nombre.toUpperCase() : provincia?.nombre ? provincia?.nombre.toUpperCase() : pais?.nombre.toUpperCase()  }`}</p>
+                    <p>{status === "PUBLICADO" && (homeDeLaNota ? `En la home de ${homeDeLaNota}` : 'Sin home asignada')}</p>
                     {status === "PUBLICADO" && <p>{ clienteDeLaNota ? `y con cuenta ${clienteDeLaNota}` : 'y SIN CUENTA'}</p>}
                 </Modal.Body>
                 <Modal.Footer>

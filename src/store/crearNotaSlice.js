@@ -101,8 +101,11 @@ const initialState = {
     "categoria": "",
     "poblacion": ""
   },
+  // porDefecto: todavía nadie eligió país. En una nota nueva se reemplaza por el país de
+  // la cuenta al publicar (ver useUbicacionNota); elegir un país en el selector lo saca.
   pais: {
     "nombre": "Argentina",
+    "porDefecto": true,
   },
   atachments: {
     attachment_1: null,
@@ -266,9 +269,10 @@ const crearNotaSlice = createSlice({
       // f_pub en el store = "YYYY-MM-DD HH:mm:ss": la fecha sale de f_pub y la hora de h_pub (si viene)
       state.f_pub = unirFechaHora(separarFechaHora(nota.f_pub).fecha, separarFechaHora(nota.h_pub).hora);
       state.autor = nota.autor;
-      state.pais = {'nombre': nota.pais };
-      state.provincia = {'nombre': nota.provincia };
-      state.municipio = {'nombre': nota.municipio };
+      // Notas viejas pueden venir sin país/provincia/municipio: siempre string, nunca null
+      state.pais = { nombre: nota.pais || '' };
+      state.provincia = { nombre: nota.provincia || '' };
+      state.municipio = { nombre: nota.municipio || '' };
       state.cliente = nota.cliente;
       state.id_cliente = aIdCliente(nota.id_cliente);
       state.engagement = nota.engagement || nota.titulo;
