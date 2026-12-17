@@ -20,6 +20,7 @@ import { formatearFecha } from '@/shared/utils/funcionesVarias';
 import { toastExito, toastError } from '@/shared/utils/toastify/toastify.jsx';
 import {
   camposContratoDesdePresupuesto,
+  comisionistasDePresupuesto,
   opcionPresupuesto,
   estaAprobado,
   estaConfirmado,
@@ -527,7 +528,15 @@ const AbmContratos
       ...(!prev.id_vendedor && vendedor ? { id_vendedor: vendedor.id } : {}),
     }));
     if (vendedor) setVendedorSeleccionado((actual) => actual || vendedor);
+    // Comisionistas cargados al confirmar el presupuesto (si tiene, reemplazan a los del formulario)
+    const delPresupuesto = comisionistasDelContrato(comisionistasDePresupuesto(presupuesto));
+    if (delPresupuesto.length) setComisionistasSeleccionados(delPresupuesto);
   };
+
+  // [{ id }] → objetos de la lista de comisionistas (los que no se encuentran se descartan)
+  const comisionistasDelContrato = (lista) => lista
+    .map(({ id }) => comisionistas.find((c) => String(c.id) === String(id)))
+    .filter(Boolean);
 
   // Abre el modal de alta con todo lo que ya viene de la propuesta (presupuesto confirmado)
   // y los datos de facturación del último contrato del cliente.
@@ -542,20 +551,18 @@ const AbmContratos
   };
 
   const handleEditClick = (contrato) => {
-    const comisionista1 = contrato.com1
-      ? comisionistas.find(c => comisionistaCoincideConTexto(c, contrato.com1))
-      : null;
-
-    const comisionista2 = contrato.com2
-      ? comisionistas.find(c => comisionistaCoincideConTexto(c, contrato.com2))
-      : null;
-
-    const comisionista3 = contrato.com3
-      ? comisionistas.find(c => comisionistaCoincideConTexto(c, contrato.com3))
-      : null;
+    // Un contrato guardado trae el nombre en com1..3. Uno nuevo desde un presupuesto
+    // trae solo el id (comisionista1..3).
+    const buscarComisionista = (texto, id) =>
+      (texto ? comisionistas.find(c => comisionistaCoincideConTexto(c, texto)) : null)
+      || (Number(id) > 0 ? comisionistas.find(c => String(c.id) === String(id)) : null);
 
     setComisionistasSeleccionados(
-      [comisionista1, comisionista2, comisionista3].filter(Boolean) /// solo los que existan
+      [
+        buscarComisionista(contrato.com1, contrato.comisionista1),
+        buscarComisionista(contrato.com2, contrato.comisionista2),
+        buscarComisionista(contrato.com3, contrato.comisionista3),
+      ].filter(Boolean) /// solo los que existan
     );
 
     setVendedorSeleccionado(usuarioPorId(contrato.id_vendedor));

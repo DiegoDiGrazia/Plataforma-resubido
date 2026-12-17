@@ -4,6 +4,9 @@ import { useNavigate } from 'react-router-dom';
 import { Button, Form, Modal } from 'react-bootstrap';
 import { obtenerPresupuestosPorUser, eliminarPresupuesto, cambiarEstadoPresupuesto, subirArchivoPresupuesto } from '@/api/presupuestosApi';
 import FileInput from '@/shared/components/form/FileInput';
+import SelectorConBuscador from '@/shared/components/form/SelectorConBuscador';
+import InputNumerico from '@/shared/components/form/InputNumerico';
+import { obtenerComisionistas } from '@/api/apisUsuarios';
 import { obtenerGeo } from '@/api/geosApi';
 import { obtenerClientes } from '@/api/apis'; 
 import { formatearFecha, formatearMoneda, formatearUsd } from '@/shared/utils/funcionesVarias';
@@ -24,6 +27,9 @@ import {
     condicionesDePresupuesto,
     ordenCompraDePresupuesto,
     esPlan,
+    comisionistasDePresupuesto,
+    camposComisionistas,
+    MAX_COMISIONISTAS,
 } from '@/shared/utils/presupuestoContrato';
 import './AbmPresupuestos.css';
 
@@ -32,6 +38,7 @@ const AbmPresupuestos = ({ onEditar }) => {
     const [presupuestos, setPresupuestos] = useState([]);
     const [paises, setPaises] = useState([]);
     const [clientesList, setClientesList] = useState([]);
+    const [comisionistas, setComisionistas] = useState([]);
     const [cargando, setCargando] = useState(true);
     const [presupuestoAbierto, setPresupuestoAbierto] = useState(null); 
     const [cambiandoEstadoId, setCambiandoEstadoId] = useState(null);
@@ -56,11 +63,14 @@ const AbmPresupuestos = ({ onEditar }) => {
           if (!usuario_id) return;
           setCargando(true);
           try {
-            const [respuestaTodos, dataGeo, dataClientes] = await Promise.all([
+            const [respuestaTodos, dataGeo, dataClientes, dataComisionistas] = await Promise.all([
               obtenerPresupuestosPorUser(TOKEN, null), 
               obtenerGeo().catch(() => null),
-              obtenerClientes(TOKEN)
+              obtenerClientes(TOKEN),
+              obtenerComisionistas(TOKEN).catch(() => null)
             ]);
+            if (!Array.isArray(dataComisionistas)) toastError("No se pudo cargar la lista de comisionistas");
+            setComisionistas(Array.isArray(dataComisionistas) ? dataComisionistas : []);
 
             setPresupuestos(respuestaTodos || []);
             setPaises(Array.isArray(dataGeo) ? dataGeo : []);
@@ -117,13 +127,29 @@ const AbmPresupuestos = ({ onEditar }) => {
         presupuesto,
         ...condicionesDePresupuesto(presupuesto),
         es_plan: esPlan(presupuesto),
+        comisionistas: comisionistasDePresupuesto(presupuesto),
         archivo: null,
     });
 
     // Confirmar = el cliente dio el OK. Se guardan las condiciones que después precargan el
     // contrato y, si hay, se sube la orden de compra (su URL vuelve en presupuesto.orden_compra).
+    // Comisionistas del modal Confirmar: [{ id, porcentaje }], hasta MAX_COMISIONISTAS
+    const nombreComisionista = (id) => comisionistas.find((c) => String(c.id) === String(id))?.nombre || `Comisionista #${id}`;
+    const agregarComisionista = (opcion) => setAConfirmar((c) => (
+        c.comisionistas.length >= MAX_COMISIONISTAS || c.comisionistas.some((x) => x.id === String(opcion.id))
+            ? c
+            : { ...c, comisionistas: [...c.comisionistas, { id: String(opcion.id), porcentaje: '0' }] }
+    ));
+    const cambiarPorcentajeComisionista = (id, porcentaje) => setAConfirmar((c) => ({
+        ...c, comisionistas: c.comisionistas.map((x) => (x.id === id ? { ...x, porcentaje } : x)),
+    }));
+    const quitarComisionista = (id) => setAConfirmar((c) => ({
+        ...c, comisionistas: c.comisionistas.filter((x) => x.id !== id),
+    }));
+
     const confirmarPresupuesto = async () => {
         const { presupuesto, archivo, requiere_pago_sellos, lleva_certificacion, aprueba_sin_orden, es_plan } = aConfirmar;
+        const comisionistasConfirmados = camposComisionistas(aConfirmar.comisionistas);
         setConfirmando(true);
         try {
             if (archivo && !aprueba_sin_orden) {
@@ -136,6 +162,7 @@ const AbmPresupuestos = ({ onEditar }) => {
             }
             await cambiarEstadoPresupuesto(TOKEN, presupuesto.presupuesto_id, ESTADO_CONFIRMADO, {
                 requiere_pago_sellos, lleva_certificacion, aprueba_sin_orden, es_plan,
+                ...comisionistasConfirmados,
             });
             toastExito(`Presupuesto #${presupuesto.presupuesto_id} confirmado`);
             setAConfirmar(null);
@@ -144,7 +171,7 @@ const AbmPresupuestos = ({ onEditar }) => {
             if (actualizados) setPresupuestos(actualizados);
             else setPresupuestos(prev => prev.map(p => (
                 p.presupuesto_id === presupuesto.presupuesto_id
-                    ? { ...p, estado: ESTADO_CONFIRMADO, requiere_pago_sellos, lleva_certificacion, aprueba_sin_orden, es_plan }
+                    ? { ...p, estado: ESTADO_CONFIRMADO, requiere_pago_sellos, lleva_certificacion, aprueba_sin_orden, es_plan, ...comisionistasConfirmados }
                     : p
             )));
         } catch {
@@ -785,6 +812,32 @@ const AbmPresupuestos = ({ onEditar }) => {
               No hace falta cargar los gastos: cada nota del cliente que se envíe a distribuir genera su gasto
               con el costo de marketing del presupuesto dividido por la cantidad de notas.
             </p>
+            <div className="mb-3">
+              {aConfirmar.comisionistas.length < MAX_COMISIONISTAS && (
+                <SelectorConBuscador
+                  title={`Comisionistas (máx. ${MAX_COMISIONISTAS})`}
+                  options={comisionistas.filter((c) => !aConfirmar.comisionistas.some((x) => x.id === String(c.id)))}
+                  selectedOption={''}
+                  onSelect={agregarComisionista}
+                />
+              )}
+              {aConfirmar.comisionistas.map((c) => (
+                <div key={c.id} className="d-flex align-items-center gap-2 mt-2">
+                  <span className="flex-grow-1">{nombreComisionista(c.id)}</span>
+                  <InputNumerico
+                    selectedValue={c.porcentaje}
+                    isPercentual={true}
+                    isDecimal={true}
+                    min={0}
+                    max={99.9}
+                    onSelect={(valor) => cambiarPorcentajeComisionista(c.id, valor)}
+                  />
+                  <Button variant="link" aria-label="Quitar comisionista" onClick={() => quitarComisionista(c.id)}>
+                    <i className="bi bi-x-lg"></i>
+                  </Button>
+                </div>
+              ))}
+            </div>
             {!aConfirmar.aprueba_sin_orden && (
               <>
                 <FileInput

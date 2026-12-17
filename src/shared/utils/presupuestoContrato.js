@@ -76,9 +76,37 @@ export const condicionesDePresupuesto = (presupuesto) => ({
 });
 
 /**
+ * Comisionistas (hasta 3) que se cargan al confirmar. Se guardan en el presupuesto con los
+ * mismos nombres de campo que el contrato, para precargarlo tal cual.
+ */
+const CAMPOS_COMISIONISTAS = [
+  ['comisionista1', 'porcentaje_comision'],
+  ['comisionista2', 'porcentaje_comision2'],
+  ['comisionista3', 'porcentaje_comision3'],
+];
+export const MAX_COMISIONISTAS = CAMPOS_COMISIONISTAS.length;
+
+/** Comisionistas guardados en un presupuesto (o contrato): [{ id, porcentaje }] */
+export const comisionistasDePresupuesto = (presupuesto) => CAMPOS_COMISIONISTAS
+  .map(([campoId, campoPorcentaje]) => ({
+    id: presupuesto?.[campoId],
+    porcentaje: String(Number(presupuesto?.[campoPorcentaje]) || 0),
+  }))
+  .filter((c) => Number(c.id) > 0)
+  .map((c) => ({ ...c, id: String(c.id) }));
+
+/** [{ id, porcentaje }] → { comisionista1, porcentaje_comision, … } (los vacíos en '' / '0') */
+export const camposComisionistas = (lista) => CAMPOS_COMISIONISTAS.reduce((acc, [campoId, campoPorcentaje], i) => ({
+  ...acc,
+  [campoId]: lista[i]?.id || '',
+  [campoPorcentaje]: lista[i] ? String(Number(lista[i].porcentaje) || 0) : '0',
+}), {});
+
+/**
  * Campos del contrato que se precargan al asociarle un presupuesto:
  * "Modalidad y montos" (monto, margen, margen tercero), "Costos marketing" (con_*) y
- * "Condiciones" (sellos, certificación, sin orden y la orden de compra, en formato SI/NO del contrato).
+ * "Condiciones" (sellos, certificación, sin orden y la orden de compra, en formato SI/NO del contrato)
+ * y los comisionistas con su porcentaje.
  * La modalidad de facturación la sigue eligiendo el usuario.
  */
 export const camposContratoDesdePresupuesto = (presupuesto) => {
@@ -98,6 +126,9 @@ export const camposContratoDesdePresupuesto = (presupuesto) => {
   campos.con_orden = condiciones.aprueba_sin_orden ? 'NO' : 'SI';
   const orden = ordenCompraDePresupuesto(presupuesto);
   if (orden) campos.orden_compra = orden;
+  // Comisionistas: solo si el presupuesto tiene, para no borrar los que ya tenga el contrato
+  const comisionistas = comisionistasDePresupuesto(presupuesto);
+  if (comisionistas.length) Object.assign(campos, camposComisionistas(comisionistas));
   return campos;
 };
 
